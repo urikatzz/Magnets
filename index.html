@@ -976,7 +976,7 @@ const Physics=(()=>{
   let engine=null,sim=null,held=null,tiles=[],starting=0,clicked=0,grip=null,first=null,steps=[],left=null,ending=0;
   /* The engine is big, so it is only fetched the first time someone wants it. */
   /* Raise ?v= whenever magnets.js changes, so a browser never pairs this page with an old copy of it. */
-  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=8')])
+  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=9')])
     .then(([R])=>R).catch(e=>{engine=null;throw e});
   const piece=p=>({m:p.m,outline:solid(p.t),parts:parts3(p.t),core:SHR[p.t],heart:parts3(p.t).map(q=>inset(q,.35))});
   const body=what=>what==='friend'?tiles.length:what;

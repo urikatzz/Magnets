@@ -28,7 +28,8 @@ window.magnetPhysics = (() => {
   const STUCK = { strength: 30, leave: 1.1 };
   /* A loose tile can float where it was let go, out of the reach of gravity, to be turned. Its magnets still work:
      once they click it goes back to being a normal tile, after this many seconds. Close to straight it turns straight. */
-  const FLOAT = { settle: .4, straight: 8 * Math.PI / 180, above: .1, top: 14, moved: .4 };
+  /* Its magnets reach less far, so it is not pulled away while it is being placed. */
+  const FLOAT = { settle: .4, straight: 8 * Math.PI / 180, above: .1, top: 14, moved: .4, reach: .4 };
   /* A tile that was just pulled off is left alone until the hand has gone this far, or waited this long. */
   const LEAVING = { far: 1.8, time: 1.5 };
   /* A gap that a held tile fits turns the tile and draws it in, while the finger is this close to its middle. */
@@ -329,7 +330,7 @@ window.magnetPhysics = (() => {
       let aim = null;
       const catching = hand?.leaving || hand?.turning || hand?.moving ? 0 : hand ? 1 - Math.min(1, Math.max(0, (hand.speed - PASSING.slow) / (PASSING.fast - PASSING.slow))) : 1;
       shapes.forEach((a, n) => { for (const b of shapes.slice(0, n)) {
-        const held = hand && (a === hand.a || b === hand.a), reach = held && !hand.floating ? PULL.held : PULL.near, pair = key(a, b);
+        const held = hand && (a === hand.a || b === hand.a), reach = !held ? PULL.near : hand.floating ? FLOAT.reach : PULL.held, pair = key(a, b);
         if (length(sub(a.x, b.x)) > 4.6 + (held ? AIM.depth : 0) || linked.has(pair) || parted.get(pair) > ticks) continue;
         a.now.forEach((e, ea) => b.now.forEach((f, eb) => {
           const m = meet(e, f);
