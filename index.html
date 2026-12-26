@@ -122,7 +122,6 @@ svg{display:block}[hidden]{display:none!important}
 .card:active{translate:0 3px;box-shadow:0 1px 0 var(--line)}
 #empty{text-align:center;padding:34px 0;color:var(--soft);line-height:1.5}
 #empty b{display:block;color:var(--ink);font-size:22px}
-#unhide{margin-top:24px}
 @media(min-width:1141px) and (min-aspect-ratio:17/10){
   .hero{height:min(31vw,640px)}
   .shelf{padding-top:6px}.gallery-head{margin-bottom:14px}
@@ -199,8 +198,7 @@ svg{display:block}[hidden]{display:none!important}
       </div>
     </div>
     <div class="cards" id="cards"></div>
-    <p id="empty" hidden></p>
-    <button class="link" id="unhide" hidden></button>
+    <p id="empty" hidden><b>No saved builds yet</b>Build in 3D or flat, then tap Save to keep your creation here.</p>
   </section>
 </main>
 <style>
@@ -402,7 +400,6 @@ dialog .pic svg{width:100%;height:auto;max-height:36vh;margin:12px 0;padding:10p
 .num{display:flex;align-items:center;gap:4px}.num button{width:44px;font-size:26px;border-radius:12px;background:var(--dot)}.num strong{width:36px;text-align:center;font-size:22px}
 .tick{display:flex;gap:12px;align-items:center;min-height:44px;margin-top:8px}.tick input{width:24px;height:24px;accent-color:#6f2ccb;flex:none}
 #nm{width:100%;font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:3px solid var(--dot);background:transparent;color:inherit;margin-top:14px;user-select:text;-webkit-user-select:text}
-.link{color:var(--soft);text-decoration:underline;width:100%;margin-top:6px}
 </style>
 <dialog id="dlg"></dialog>
 
@@ -540,7 +537,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('mtb.'+k))??d}catc
 const keep=(k,v)=>{try{localStorage.setItem('mtb.'+k,JSON.stringify(v))}catch{}};
 const ok=ps=>Array.isArray(ps)?ps.filter(p=>T[p?.t]&&COLORS.includes(p.c)&&[p.x,p.y,p.r].every(Number.isFinite)):[];
 const vec=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite),ok3=ps=>Array.isArray(ps)?ps.filter(p=>T[p?.t]&&COLORS.includes(p.c)&&p.m?.length===3&&p.m.every(vec)):[];
-const S={view:'home',id:null,free:ok(load('free',[])),free3:ok3(load('free3',[])),gone:load('gone',[]),friend:load('friend',false),arm:null,mode:'add',mine:load('mine',[]).filter?.(m=>m&&m.id&&(m.d3?ok3(m.ps):ok(m.ps)).length)||[],box:{...Object.fromEntries(KEYS.map(k=>[k,PHOTO[k].split(' ').length])),...load('box',{})},limit:load('real',true),mute:load('mute',false),local:load('local',false)===true,color:'blue',sel:-1,hist:[],fill:[],step:0};
+const S={view:'home',id:null,free:ok(load('free',[])),free3:ok3(load('free3',[])),friend:load('friend',false),arm:null,mode:'add',mine:load('mine',[]).filter?.(m=>m&&m.id&&(m.d3?ok3(m.ps):ok(m.ps)).length)||[],box:{...Object.fromEntries(KEYS.map(k=>[k,PHOTO[k].split(' ').length])),...load('box',{})},limit:load('real',true),mute:load('mute',false),local:load('local',false)===true,color:'blue',sel:-1,hist:[],fill:[],step:0};
 const cam={x:0,y:0,k:32};
 const is3=()=>/3$/.test(S.view),isFree=()=>S.view.startsWith('free'),table=()=>S.view==='free3'?S.free3:S.free;
 const find=id=>BUILDS.find(b=>b.id===id)||BUILDS3.find(b=>b.id===id)||S.mine.find(b=>b.id===id);
@@ -572,13 +569,10 @@ const filters=document.querySelector('.filters');
 function home(){
   const saved=filter==='saved';
   const builds=saved?S.mine:[...S.mine,...BUILDS3,...BUILDS].filter(b=>
-    !S.gone.includes(b.id)&&(filter==='all'||(b.d3?'3d':'flat')===filter));
+    filter==='all'||(b.d3?'3d':'flat')===filter);
   for(const button of filters.children)button.setAttribute('aria-pressed',button.dataset.filter===filter);
   $('cards').innerHTML=builds.map(card).join('');
   $('empty').hidden=!!builds.length;
-  $('empty').innerHTML=saved?'<b>No saved builds yet</b>Build in 3D or flat, then tap Save to keep your creation here.':'<b>No builds to show</b>Try another filter or restore the hidden builds.';
-  $('unhide').hidden=saved||!S.gone.length;
-  $('unhide').textContent='Restore '+S.gone.length+' hidden build'+(S.gone.length===1?'':'s');
 }
 filters.onclick=e=>{
   const button=e.target.closest('[data-filter]');
@@ -592,7 +586,7 @@ $('cards').onclick=e=>{
 const X='<button class="ic x" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
 const show=html=>{$('dlg').innerHTML=X+html;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 function detail(id){const b=find(id);if(!b)return;const my=S.mine.includes(b);
-  show(`<h2>${esc(b.name)}</h2><p>${count(b.ps.length)} in total. ${enough(b.ps)?'You have all of them.':'Some are missing from your box.'}</p><div class="pic">${shot(b)}</div><div class="row"><button class="big" data-a="guide" data-id="${esc(id)}">Play it here</button><button class="alt" data-a="steps" data-id="${esc(id)}">Build it for real</button></div>${parts(b.ps)}<div class="row"><button class="alt" data-a="edit" data-id="${esc(id)}">Add or remove tiles</button><button class="alt" data-a="${my?'del':'hide'}" data-id="${esc(id)}">${my?'Delete this build':'Remove this example'}</button></div>`)}
+  show(`<h2>${esc(b.name)}</h2><p>${count(b.ps.length)} in total. ${enough(b.ps)?'You have all of them.':'Some are missing from your box.'}</p><div class="pic">${shot(b)}</div><div class="row"><button class="big" data-a="guide" data-id="${esc(id)}">Play it here</button><button class="alt" data-a="steps" data-id="${esc(id)}">Build it for real</button></div>${parts(b.ps)}<div class="row"><button class="alt" data-a="edit" data-id="${esc(id)}">Add or remove tiles</button>${my?`<button class="alt" data-a="del" data-id="${esc(id)}">Delete this build</button>`:''}</div>`)}
 const lim=()=>`<label class="tick"><input type="checkbox" id="lim" ${S.limit?'checked':''}>Free build uses only the tiles I really have</label>`;
 function boxDlg(){const n=KEYS.reduce((a,k)=>a+S.box[k],0),y=$('dlg').open?$('dlg').scrollTop:0;
   show(`<h2>My magnets</h2><p>${count(n)}. The starting numbers are the tiles I could count in your photos. There may be more, so change any number that is wrong.</p><ul class="parts">${KEYS.map(k=>`<li>${icon(k,PHOTO[k].split(' ')[0])}<b>${T[k].many}</b><div class="num"><button data-a="less" data-k="${k}" aria-label="One less">−</button><strong>${S.box[k]}</strong><button data-a="more" data-k="${k}" aria-label="One more">+</button></div></li>`).join('')}</ul>${lim()}`);$('dlg').scrollTop=y}
@@ -604,7 +598,6 @@ $('dlg').addEventListener('click',e=>{if(e.target===$('dlg')){$('dlg').close();r
   if(act==='close')$('dlg').close();
   if(act==='guide'||act==='steps'){$('dlg').close();go(act+(find(id).d3?'3':''),id)}
   if(act==='edit'){const b=find(id),k=b.d3?'free3':'free',old=JSON.stringify(S[k]);$('dlg').close();S[k]=JSON.parse(JSON.stringify(b.ps));keep(k,S[k]);if(b.d3&&b.friend){S.friend=true;keep('friend',true)}go(k);S.hist=[old];draw()}
-  if(act==='hide'){S.gone.push(id);keep('gone',S.gone);$('dlg').close();home()}
   if(act==='less'||act==='more'){S.box[k]=Math.max(0,Math.min(99,S.box[k]+(act==='more'?1:-1)));keep('box',S.box);boxDlg();$('dlg').querySelector(`[data-a=${act}][data-k=${k}]`).focus()}
   if(act==='saveDlg')saveDlg();
   if(act==='clear'){$('dlg').close();mark();S[S.view]=[];S.sel=-1;changed()}
@@ -1144,7 +1137,7 @@ function sndIcon(){
   }
 }
 $('homeSound').onclick=$('snd').onclick=()=>{S.mute=!S.mute;keep('mute',S.mute);sndIcon();sClick()};
-$('back').onclick=()=>go('home');$('goFree').onclick=()=>go('free');$('go3').onclick=()=>go('free3');$('unhide').onclick=()=>{S.gone=[];keep('gone',[]);home()};
+$('back').onclick=()=>go('home');$('goFree').onclick=()=>go('free');$('go3').onclick=()=>go('free3');
 $('mode').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='physics')return Physics.toggle();Physics.stop();if(m==='friend'){Physics.leave();S.friend=!S.friend;keep('friend',S.friend);sPlop();draw();if(S.friend)D3.fit();return}S.mode=m;S.sel=-1;sTurn();tray();draw()};
 $('letgo').onclick=Physics.toggle;$('stepback').onclick=Physics.back;$('axes').onclick=Physics.turnAxes;
 /* Going on with a guided build puts the tiles back in their places first. */
