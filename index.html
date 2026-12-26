@@ -384,26 +384,78 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 <svg id="fly" aria-hidden="true"></svg>
 
 <style>
-dialog{border:0;border-radius:26px;padding:20px;width:min(520px,calc(100vw - 20px));max-height:calc(100% - 24px);overflow-y:auto;background:var(--table);color:var(--ink)}
-dialog::backdrop{background:#150830b0}
-dialog h2{font-size:28px;padding-right:48px}dialog>p{color:var(--soft);margin-top:6px}
-dialog .x{position:absolute;right:12px;top:12px}
-dialog .pic img{display:block;width:100%;height:auto;max-height:36vh;object-fit:cover;margin:12px 0;border-radius:18px}
-dialog .pic svg{width:100%;height:auto;max-height:36vh;margin:12px 0;padding:10px;background:var(--floor);background-size:auto,240px;border-radius:18px}
-.parts{list-style:none;margin:12px 0;padding:0}
-.parts li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:5px 0;border-bottom:2px solid var(--dot);min-height:54px}
-.parts svg{width:44px;height:44px}
+dialog{
+  --pad:22px;width:min(500px,calc(100% - 24px));max-width:none;max-height:calc(100% - 32px);
+  padding:0;border:0;border-radius:27px;overflow:hidden;background:var(--table);color:var(--ink);
+  box-shadow:0 6px 0 var(--line),0 22px 60px #061d595c;
+}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#071e48a6;backdrop-filter:blur(5px)}
+dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px var(--pad) 12px}
+dialog h2{font-size:29px;overflow-wrap:anywhere}
+dialog .x{background:var(--pale);border-radius:50%}
+#dlgBody{overflow-y:auto;padding:0 var(--pad) calc(var(--pad) + 3px);overscroll-behavior:contain}
+#dlgBody>p{color:var(--soft);overflow-wrap:anywhere}
+dialog .pic{display:grid;place-items:center;overflow:hidden;border-radius:18px;background:var(--pale)}
+dialog .pic :is(svg,img){width:100%;height:auto;max-height:42vh;object-fit:contain;pointer-events:none}
+dialog .pic svg{padding:12px;background:linear-gradient(135deg,#dcf6ff,#b6e3ff)}
+dialog.detail{width:min(840px,calc(100% - 24px))}
+.detail #dlgBody{display:grid;grid-template-columns:1.12fr 1fr;gap:24px}
+.detail .pic :is(svg,img){aspect-ratio:4/3}
+.parts-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.parts-heading h3{font-size:21px}
+.parts-heading .amount{margin:0;font-weight:600}
+.availability{margin-top:10px;font-size:15px;color:light-dark(#067550,#81efc1)}
+.availability.low,.parts .low,.row .danger,#clear{color:var(--danger)}
+.parts{list-style:none;margin:10px 0 0;padding:0}
+.parts li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.parts svg{width:44px;height:44px;pointer-events:none}
 .parts b{font-weight:600;display:block;line-height:1.2}
-.parts em{font-style:normal;font-size:15px;color:var(--soft);line-height:1.25;display:block}
-.parts strong{font-size:26px;font-weight:600}
-.parts .low{color:light-dark(#b0101c,#ff9aa2)}
-.row .big,.row .alt{padding-inline:12px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.row>*{flex:1 1 150px}
-.num{display:flex;align-items:center;gap:4px}.num button{width:44px;font-size:26px;border-radius:12px;background:var(--dot)}.num strong{width:36px;text-align:center;font-size:22px}
-.tick{display:flex;gap:12px;align-items:center;min-height:44px;margin-top:8px}.tick input{width:24px;height:24px;accent-color:#6f2ccb;flex:none}
-#nm{width:100%;font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:3px solid var(--dot);background:transparent;color:inherit;margin-top:14px;user-select:text;-webkit-user-select:text}
+.parts em{font-style:normal;font-size:15px;color:var(--soft);line-height:1.25;display:block;margin-top:2px}
+.parts strong{font-size:21px;font-weight:600;text-align:center;min-width:32px}
+.parts li>strong{background:var(--pale);padding:3px 7px;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.row>*{flex:1 1 auto;padding:12px;font-size:17px}
+.row .glyph{width:20px;height:20px}
+.row .danger{background:light-dark(#ffedf1,#462b4a);box-shadow:0 3px 0 light-dark(#ffd1dc,#57294e)}
+.row .delete{background:#c42546;box-shadow:0 3px 0 #971433}
+.num{display:flex;align-items:center;gap:4px}
+.num button{width:44px;border-radius:14px;background:var(--pale);color:var(--blue);font-size:25px;font-weight:600}
+.num button:hover{box-shadow:inset 0 0 0 2px var(--blue)}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:16px;padding:12px;border-radius:16px;background:var(--pale);cursor:pointer;line-height:1.25}
+.tick input{width:22px;height:22px;accent-color:#1564d7;margin:0;flex:none;cursor:pointer}
+#nm{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--sky);color:inherit;margin:16px 0 4px;user-select:text;-webkit-user-select:text}
+@media(max-width:759px){
+  dialog.detail{width:min(490px,calc(100% - 24px))}
+  .detail #dlgBody{grid-template-columns:1fr;gap:20px}
+  .detail .pic :is(svg,img){max-height:34vh}
+}
+@media(max-width:499px),(max-height:540px){
+  dialog{--pad:16px;border-radius:22px;max-height:calc(100% - 24px)}
+  dialog header{padding-block:10px}
+  dialog h2{font-size:24px}
+  .parts li{gap:8px;grid-template-columns:38px minmax(0,1fr) auto;padding:4px 0}
+  .parts svg{width:38px;height:38px}
+  .parts b,.tick{font-size:15px}.parts em{font-size:14px}
+  .parts-heading h3{font-size:19px}
+  .row>*{font-size:16px;padding:10px 8px;gap:6px}
+  .row{margin-top:12px}
+  .num{gap:0}
+}
+@media(max-width:365px){
+  .row .glyph{display:none}
+  .parts li{grid-template-columns:30px minmax(0,1fr) auto;gap:6px}
+  .parts svg{width:30px;height:30px}
+  .parts b{font-size:14px}
+}
 </style>
-<dialog id="dlg"></dialog>
-
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <header>
+    <h2 id="dlgTitle"></h2>
+    <button class="ic x" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </header>
+  <div id="dlgBody"></div>
+</dialog>
 <script src="builds/videos.js?v=1"></script>
 <script>
 {
@@ -879,9 +931,11 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
   /* A tile is a real solid: rounded plate with its holes, and the photo of the tile on both faces. */
   const round=(pts,rad,C)=>{const s=new C();pts.forEach((v,i)=>{const a=pts[(i+pts.length-1)%pts.length],b=pts[(i+1)%pts.length],go=q=>{const l=Math.hypot(q[0]-v[0],q[1]-v[1]),k=Math.min(rad,l/2.2)/l;return[v[0]+(q[0]-v[0])*k,v[1]+(q[1]-v[1])*k]},p=go(a),q=go(b);i?s.lineTo(...p):s.moveTo(...p);s.quadraticCurveTo(v[0],v[1],...q)});s.closePath();return s};
   const HOLE={slots:[box(.31,.32,.53,1.38),box(1.17,.32,.53,1.38)],panes:[box(.3,1.1,.61,.61),box(1.11,1.1,.61,.61)]};
-  function shape(k){if(geo[k])return geo[k];const t=T[k],s=round(inset(t.shape||t.poly,.075),.09,G.Shape);for(const h of HOLE[k]||[])s.holes.push(round(h,.06,G.Path));
+  /* Joined tiles nearly touch, as real ones do. The photos are solid up to .013 from the true edge, so tiles end just there. */
+  const SEAM=.014,BEVEL=.022,CORNER=.07;
+  function shape(k){if(geo[k])return geo[k];const t=T[k],s=round(inset(t.shape||t.poly,SEAM+BEVEL),CORNER,G.Shape);for(const h of HOLE[k]||[])s.holes.push(round(h,.06,G.Path));
     if(k==='panes')for(const x of [.3,1.11]){const h=new G.Path();h.moveTo(x,.9);h.lineTo(x+.61,.9);h.lineTo(x+.61,.6);h.absarc(x+.305,.6,.305,0,Math.PI,true);h.closePath();s.holes.push(h)}
-    const g=new G.ExtrudeGeometry(s,{depth:.1,curveSegments:10,bevelEnabled:true,bevelSize:.022,bevelThickness:.022,bevelSegments:2});g.translate(0,0,-.05);
+    const g=new G.ExtrudeGeometry(s,{depth:.1,curveSegments:10,bevelEnabled:true,bevelSize:BEVEL,bevelThickness:BEVEL,bevelSegments:2});g.translate(0,0,-.05);
     const p=g.attributes.position,uv=g.attributes.uv,w=wide(t.poly)+.1,h=high(t.poly)+.1;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+.05)/w,1-(p.getY(i)+.05)/h);
     g.userData.s=s;return geo[k]=g}
   function skin(k,c){const id=k+'-'+c;if(mats[id])return mats[id];const col=new G.Color(HEX[c]),o={transparent:true,side:G.DoubleSide};
