@@ -406,6 +406,7 @@ dialog .pic svg{width:100%;height:auto;max-height:36vh;margin:12px 0;padding:10p
 </style>
 <dialog id="dlg"></dialog>
 
+<script src="builds/videos.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id), H=Math.sqrt(3), R=Math.PI/180;
@@ -529,7 +530,8 @@ const BUILDS3=[
  B3('gem','Crystal',[face('blue',[1,0,0],[0,1,0],[0,0,1]),face('green',[1,0,0],[0,1,0],[0,0,-1]),face('purple',[1,0,0],[0,-1,0],[0,0,1]),face('red',[-1,0,0],[0,1,0],[0,0,1]),face('yellow',[1,0,0],[0,-1,0],[0,0,-1]),face('green',[-1,0,0],[0,1,0],[0,0,-1]),face('orange',[-1,0,0],[0,-1,0],[0,0,1]),face('blue',[-1,0,0],[0,-1,0],[0,0,-1])]),
  B3('ball','Magic Ball',[thru('sq','blue',[-w2,0,0],[0,0,-w2],[w2,0,0]),ball('red',1,-1,1),ball('green',-1,-1,1),ball('blue',-1,-1,-1),ball('green',1,-1,-1),
    thru('panes','red',[0,2*w2,w2],[w2,w2,w2],[0,0,w2]),thru('slots','yellow',[w2,2*w2,0],[w2,w2,-w2],[w2,0,0]),thru('panes','blue',[0,2*w2,-w2],[-w2,w2,-w2],[0,0,-w2]),thru('slots','green',[-w2,2*w2,0],[-w2,w2,w2],[-w2,0,0]),
-   ball('orange',1,1,1),ball('yellow',-1,1,1),ball('red',-1,1,-1),ball('purple',1,1,-1),thru('sq','green',[-w2,2*w2,0],[0,2*w2,-w2],[w2,2*w2,0])])
+   ball('orange',1,1,1),ball('yellow',-1,1,1),ball('red',-1,1,-1),ball('purple',1,1,-1),thru('sq','green',[-w2,2*w2,0],[0,2*w2,-w2],[w2,2*w2,0])]),
+ ...window.videoBuilds({thru,v3})
 ];
 const tally=ps=>{const o={};for(const p of ps)(o[p.t]??=[]).push(p.c);return o};
 
@@ -557,7 +559,7 @@ const enough=ps=>{const o=tally(ps);return KEYS.every(k=>(o[k]?.length||0)<=S.bo
 const count=n=>n+(n===1?' magnet':' magnets');
 
 /* A flat build is drawn from its tiles; a 3D build shows its photo. */
-const shot=(b,drop)=>b.d3?`<img src="${esc(b.img||'thumbs/'+b.id+'.webp')}" alt="">`:pic(b.ps,drop);
+const shot=(b,drop)=>b.d3?`<img src="${esc(b.img||'thumbs/'+b.id+'.webp')}" alt="" loading="lazy">`:pic(b.ps,drop);
 const glyph=id=>`<svg class="glyph" aria-hidden="true"><use href="#${id}"/></svg>`;
 const magnets=n=>`<span class="amount"><img src="ui/magnet.svg" alt="">${count(n)}</span>`;
 const card=b=>`<button class="card" data-b="${esc(b.id)}">
@@ -915,11 +917,11 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
   let slow=0,lastT=0;function speed(ts,more){const d=ts-lastT;lastT=ts;if(locked||level==='low')return;if(d>45&&d<400)slow++;else if(d<30)slow=Math.max(0,slow-1);if(slow>14){slow=0;quality('low');ask()}}
   function frame(ts){busy=0;if(!ren||cv.hidden)return;let more=false;
     if(view.ta!==null){const k=norm((view.ta-view.a)/R)*R;if(Math.abs(k)<.01)view.ta=null;else{view.a+=k*.12;more=true}}
-    if(spinT){const q=(ts-spinT.t)/2600;if(q>=1){view.a=spinT.a;spinT=0}else{view.a=spinT.a+Math.PI*2*(q<.5?2*q*q:1-((-2*q+2)**2)/2);world.position.y=Math.abs(Math.sin(q*Math.PI*4))*.35*(1-q);more=true}if(!spinT)world.position.y=0}
+    if(spinT){const q=(ts-spinT.t)/2600;if(q>=1){view.a=spinT.to;spinT=0}else{view.a=spinT.a+(spinT.to-spinT.a)*(q<.5?2*q*q:1-((-2*q+2)**2)/2);world.position.y=Math.abs(Math.sin(q*Math.PI*4))*.35*(1-q);more=true}if(!spinT)world.position.y=0}
     if(bounce){bt||=ts;const q=(ts-bt)/260;const s=q>=1?1:1+Math.sin(q*Math.PI)*.1,c=bounce.userData.me.userData.mid;bounce.scale.setScalar(s);bounce.position.set(c[0]*(1-s),c[1]*(1-s),c[2]*(1-s));if(q>=1){bounce=null;bt=0}else more=true}
     if(pulse){const [f,e]=pulse.material=pulse.userData.own??=pulse.material.map(m=>m.clone());const o=0.72+.26*Math.sin(ts/170);f.opacity=o;e.opacity=o;more=true}
     const moving=!!motion?.(movedAt?(ts-movedAt)/1000:1/60);movedAt=moving?ts:0;
-    if(bounce||spinT||world.position.y||moving)dirty=true;place3();paint();speed(ts,more);if(more&&!matchMedia('(prefers-reduced-motion:reduce)').matches||view.ta!==null||moving)ask();else if(spinT){spinT=0;world.position.y=0}}
+    if(bounce||spinT||world.position.y||moving)dirty=true;place3();paint();speed(ts,more);if(more&&!matchMedia('(prefers-reduced-motion:reduce)').matches||view.ta!==null||moving)ask();else if(spinT){view.a=spinT.to;spinT=0;world.position.y=0}}
   /* The unicorn: a soft toy made of round shapes. She sits in the middle if there is room, or beside the build. */
   let uni,fur;const fuzz=()=>{if(fur)return fur;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#777';x.fillRect(0,0,256,256);let n=7;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;for(let i=0;i<9000;i++){x.strokeStyle=`rgba(${rnd()>.5?'255,255,255':'0,0,0'},.16)`;const a=rnd()*256,b=rnd()*256,t=rnd()*6.3;x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.cos(t)*6,b+Math.sin(t)*6);x.stroke()}fur=new G.CanvasTexture(c);fur.wrapS=fur.wrapT=G.RepeatWrapping;fur.repeat.set(4,3);return fur};
   function unicorn(){if(uni)return uni;const g=uni=new G.Group(),mat=(c,shiny)=>shiny?new G.MeshPhysicalMaterial({color:c,roughness:.12,metalness:shiny,clearcoat:1,clearcoatRoughness:.05}):new G.MeshPhysicalMaterial({color:c,roughness:1,sheen:1,sheenRoughness:.45,sheenColor:new G.Color('#ffd9e6'),bumpMap:fuzz(),bumpScale:2.2}),pink=mat('#f7a3bf'),deep=mat('#ee7fb0'),peach=mat('#fbb9a6'),white=mat('#fff6f4'),gold=mat('#e0a52a',.75),black=mat('#0c0a12',.01),blue=mat('#4a87b8');
@@ -942,7 +944,9 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
     show,size,quality,get level(){return level},get on(){return!!ren},
     fit(reset){if(!ren)return;const ps=S.view==='free3'?S.free3:find(S.id)?.ps||[];if(reset){const b=find(S.id);view.a=b?.a??.62;view.e=b?.e??.36;view.ta=null}size();const f=S.view==='free3'?S.friend?1:0:find(S.id)?.friend||0;seated=f?seat(ps,f):null;aim(ps,camera.aspect);ask()},
     turnTo(p){const c=middle(p),d=[c[0]-view.x,c[2]-view.z];if(Math.hypot(...d)>.35)view.ta=Math.atan2(d[0],d[1])+.35;ask()},
-    move(fn){motion=fn;if(fn&&spinT){spinT=0;world.position.y=0}movedAt=0;ask()},
+    /* Turn to an angle, such as a build's best side. */
+    face(a=.62){if(!spinT)view.ta=a;ask()},
+    move(fn){motion=fn;if(fn&&spinT){view.ta=spinT.to;spinT=0;world.position.y=0}movedAt=0;ask()},
     /* Put the shown tiles, and the unicorn, where they are right now. */
     place(tiles,friend){for(const g of world.children)if(g.userData.i!=null)setTile(g,tiles[g.userData.i]);this.sit(friend)},
     sit(friend){if(friend&&seated){seated.position.set(...friend.at);seated.quaternion.copy(friend.turn)}},
@@ -951,7 +955,8 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
     touch(x,y){const q=ray(x,y);for(const h of q.intersectObjects(world.children,true)){if(!h.object.isMesh)continue;let o=h.object;while(o.parent!==world)o=o.parent;const what=o===seated?'friend':o.userData.i;if(what!=null)return{what,at:h.point.toArray(),from:q.ray.origin.toArray(),way:q.ray.direction.toArray()}}return null},
     /* The line from the eye through a finger. */
     look(x,y){const{origin,direction}=ray(x,y).ray;return{from:origin.toArray(),way:direction.toArray()}},
-    spin(){spinT={t:performance.now(),a:view.a};ask()},
+    /* A happy turn that ends on the build's best side, or where it began. */
+    spin(best=view.a){view.ta=null;spinT={t:performance.now(),a:view.a,to:view.a+Math.PI*2+norm((best-view.a)/R)*R};ask()},
     tileAt(x,y){const h=ray(x,y).intersectObjects(world.children,true).find(h=>h.object.isMesh&&h.object.parent.userData.i!=null);return h?h.object.parent.userData.i:-1},
     ghostAt(x,y,t){const hs=ray(x,y).intersectObjects([...ghostG.children,...world.children],true).filter(h=>h.object.isMesh);for(const h of hs){const s=h.object.parent.userData.s;if(s!=null&&(!t||S.slots[s].t===t))return s}return-1},
     /* The closest edge dot to a finger that is not hidden behind a tile. */
@@ -1082,7 +1087,7 @@ function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button
     tip=S.mode==='remove'?(ps.length?'Tap a tile to take it away.':'The floor is empty.'):!ps.length?'Tap a tile below to start.':S.arm?(dots.some(d=>d.open)?'Tap a yellow dot to add it there.':dots.length?'Tap a white dot to add it there.':'No room on this build. Tap the floor to start a new part.'):ps[S.sel]?'Fold it, turn it, or pick a new color.':'Pick a tile, or tap one here to change it.'}
   else if(v==='guide3'){const c=left()[S.arm]?.[0];D3.show(S.slots.filter((_,i)=>S.fill[i]),{ghosts:S.slots.map((p,i)=>({p,i,on:p.t===S.arm&&p.c===c})).filter(g=>!S.fill[g.i]),pop:popI>=0?S.slots.filter((_,i)=>S.fill[i]).indexOf(S.slots[popI]):-1,friend:S.fill.every(Boolean)?find(S.id).friend||0:0});
     if(!S.fill.some(Boolean))tip='Tap the shape that lights up. Drag to look around.'}
-  else if(v==='steps3'){const ps=find(S.id).ps,n=S.step;D3.show(ps.slice(0,n),{now:ps[n],friend:ps[n]?0:find(S.id).friend||0});if(ps[n])D3.turnTo(ps[n]);if(!n)tip='Drag to look around it.'}
+  else if(v==='steps3'){const ps=find(S.id).ps,n=S.step;D3.show(ps.slice(0,n),{now:ps[n],friend:ps[n]?0:find(S.id).friend||0});if(ps[n])D3.turnTo(ps[n]);else D3.face(find(S.id).a);if(!n)tip='Drag to look around it.'}
   popI=-1;$('tip').textContent=tip}
 function put3(p,how){mark();S.free3.push({t:p.t,c:p.c,m:p.m});S.sel=popI=S.free3.length-1;S.last=how;if(!pick(S.arm||p.t))S.arm=null;how?sClick():sPlop();changed()}
 function addFloor(t,x,z){const c=pick(t);if(!c)return;const q=solid(t),cx=(Math.min(...q.map(v=>v[0]))+wide(q))/2,cy=high(q)/2,p={t,c,m:[[x-cx,0,z-cy],[1,0,0],[0,0,1]]};if(S.free3.some(o=>overlap3(p,o)))return sPlop();S.arm=t;put3(p,null)}
@@ -1128,7 +1133,7 @@ function tap3(x,y){if(!D3.on)return;if(Physics.on)return Physics.away();
 
 /* ---------- Party ---------- */
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const f=document.createDocumentFragment(),a=[];for(let i=0;i<44;i++){const b=document.createElement('div');b.className='bit c-'+COLORS[i%6];b.style.cssText=`left:${Math.random()*100}vw;top:-30px;--x:${Math.random()*160-80}px;--r:${Math.random()*1000-500}deg;animation-delay:${Math.random()*.7}s;clip-path:${i%2?'polygon(50% 0,100% 100%,0 100%)':'none'}`;a.push(b);f.append(b)}document.body.append(f);setTimeout(()=>a.forEach(b=>b.remove()),3400)}
-function party(b){sWin();confetti();if(b.d3)D3.spin();else setTimeout(()=>$('fx')?.setAttribute('class',b.fx||'hop'),300)}
+function party(b){sWin();confetti();if(b.d3)D3.spin(b.a??.62);else setTimeout(()=>$('fx')?.setAttribute('class',b.fx||'hop'),300)}
 
 /* ---------- Buttons and start ---------- */
 function sndIcon(){
