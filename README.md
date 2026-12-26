@@ -17,11 +17,17 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `thumbs/`: pictures of the ready 3D builds
 - `render/sunny.js`: contact shadows, haze, glow and film colors
 - `render/sky.js`: the sky that lights the scene
+- `physics/magnets.js`: how a build falls, folds and comes apart
 
 Saved builds and tile counts are kept in the browser, not in this folder.
+
+## Physics
+
+The Physics button in the 3D builder lets go of the build. Joined edges hold like magnets: they swing like a hinge, and let go when pulled too hard. Drag a tile to pull it, tap one to knock it, and press Physics again to put everything back. It works on a copy, so the build itself never changes. The physics engine (about 1.2 MB) is only downloaded the first time the button is pressed.
 
 ## Credits
 
 - `render/sunny.js` comes from [Tanks of Empires](https://github.com/urikatzz/TanksOfEmpiresWebOnline) (MIT)
 - The sky and grass come from [Poly Haven](https://polyhaven.com) (CC0)
 - [Three.js](https://threejs.org) (MIT), loaded from jsDelivr
+- [Rapier](https://rapier.rs) (Apache 2.0), the physics engine, loaded from jsDelivr
