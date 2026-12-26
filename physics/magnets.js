@@ -28,7 +28,7 @@ window.magnetPhysics = (() => {
   const STUCK = { strength: 30, leave: 1.1 };
   /* A loose tile can float where it was let go, out of the reach of gravity, to be turned. Its magnets still work:
      once they click it goes back to being a normal tile, after this many seconds. Close to straight it turns straight. */
-  const FLOAT = { settle: .4, straight: 8 * Math.PI / 180, above: .1 };
+  const FLOAT = { settle: .4, straight: 8 * Math.PI / 180, above: .1, top: 14, moved: .4 };
   /* A tile that was just pulled off is left alone until the hand has gone this far, or waited this long. */
   const LEAVING = { far: 1.8, time: 1.5 };
   /* A gap that a held tile fits turns the tile and draws it in, while the finger is this close to its middle. */
@@ -327,7 +327,7 @@ window.magnetPhysics = (() => {
       /* No room where another tile already lies the same way. */
       const crowded = (e, inside) => dot(e.inside, inside) > FOLDED || !!mates.get(e)?.some(m => dot(m, inside) > FOLDED);
       let aim = null;
-      const catching = hand?.leaving || hand?.turning ? 0 : hand ? 1 - Math.min(1, Math.max(0, (hand.speed - PASSING.slow) / (PASSING.fast - PASSING.slow))) : 1;
+      const catching = hand?.leaving || hand?.turning || hand?.moving ? 0 : hand ? 1 - Math.min(1, Math.max(0, (hand.speed - PASSING.slow) / (PASSING.fast - PASSING.slow))) : 1;
       shapes.forEach((a, n) => { for (const b of shapes.slice(0, n)) {
         const held = hand && (a === hand.a || b === hand.a), reach = held && !hand.floating ? PULL.held : PULL.near, pair = key(a, b);
         if (length(sub(a.x, b.x)) > 4.6 + (held ? AIM.depth : 0) || linked.has(pair) || parted.get(pair) > ticks) continue;
@@ -497,7 +497,7 @@ window.magnetPhysics = (() => {
           const moving = bodies.some(i => length(list(i.b.linvel())) > REST.speed || length(list(i.b.angvel())) > REST.speed * 2);
           calm = moving ? 0 : calm + STEP;
         }
-        if (hand?.floating && hand.since && !hand.turning && ticks > hand.since + FLOAT.settle / STEP) this.release();
+        if (hand?.floating && hand.since && !hand.turning && !hand.moving && ticks > hand.since + FLOAT.settle / STEP) this.release();
         fetch();
         return { dropped, joined };
       },
@@ -567,7 +567,20 @@ window.magnetPhysics = (() => {
         hand.angle = straightened(hand.turning);
         wake();
       },
-      turned() { if (hand) hand.turning = null; wake(); },
+      /* Move it along an axis of the room. While a finger moves it, its magnets wait. */
+      shift(axis, distance) {
+        if (!hand?.floating) return;
+        const to = add(hand.floating, axis, distance), wide = FLOOR.half - 2;
+        hand.moving = true;
+        hand.floating = [Math.max(-wide, Math.min(wide, to[0])), Math.max(FLOAT.above, Math.min(FLOAT.top, to[1])), Math.max(-wide, Math.min(wide, to[2]))];
+        wake();
+      },
+      /* The finger is off the tile again. If it was really moved, its magnets work again. */
+      placed() {
+        if (hand?.moving && hand.leaving && length(sub(hand.floating, hand.leaving.at)) > FLOAT.moved) hand.leaving = null;
+        if (hand) hand.turning = hand.moving = null;
+        wake();
+      },
       release() { hand?.a.b.setAngularDamping(AIR.turn); slip(false); hand = null; pulls = []; steady(); wake(); },
       poke(n, point, way, speed = 22) {
         const i = bodies[n];
