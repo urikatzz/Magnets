@@ -219,7 +219,8 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 .ghost{fill:var(--sun);fill-opacity:.5;stroke:#fff;stroke-width:.06;stroke-linejoin:round}
 .slot{fill:var(--c);fill-opacity:.26;stroke:#fff;stroke-width:.07;stroke-dasharray:.16 .12;stroke-linejoin:round}
 .slot.hot{fill-opacity:.65;stroke-dasharray:none}
-.slot.hint{animation:pulse .5s 4 alternate}
+.slot.next{fill-opacity:.5;animation:pulse .7s infinite alternate}
+.slot.later{fill-opacity:.08;stroke-opacity:.35}
 .now{animation:pulse2 .6s infinite alternate}
 @keyframes pulse{to{fill-opacity:.7}}@keyframes pulse2{from{opacity:.35}}
 .pop{animation:pop .28s ease-out}@keyframes pop{0%{scale:1.14}60%{scale:.96}}
@@ -606,9 +607,16 @@ $('dlg').addEventListener('click',e=>{if(e.target===$('dlg')){$('dlg').close();r
 $('dlg').addEventListener('change',e=>{if(e.target.id==='lim'){S.limit=e.target.checked;keep('real',S.limit);if(isFree())tray()}});
 
 /* Steps for a saved build: start at the bottom, then always add a touching tile. */
-function order(ps){const left=ps.map(p=>({t:p.t,c:p.c,x:p.x,y:p.y,r:p.r})).sort((a,b)=>b.y-a.y||a.x-b.x),out=[];while(left.length){let i=out.length?left.findIndex(p=>out.some(q=>overlap(p,q,-.03))):0;out.push(left.splice(Math.max(i,0),1)[0])}return out}
+/* Building order, from the ground up: always the lowest tile that stands on the ground or joins what is already built. */
+function groundUp(tiles,stands,joining){const left=[...tiles],out=[];while(left.length){const joins=joining(out),i=left.findIndex(p=>stands(p)||joins(p));out.push(left.splice(Math.max(i,0),1)[0])}return out}
+function order(ps){const base=ps.length?bounds(ps)[3]:0;return groundUp(ps.map(p=>({t:p.t,c:p.c,x:p.x,y:p.y,r:p.r})).sort((a,b)=>b.y-a.y||a.x-b.x),p=>base-bounds([p])[3]<.1,out=>p=>out.some(q=>overlap(p,q,-.03)))}
 
 /* ---------- Moving between screens ---------- */
+/* Builds are sorted when they are first opened, so both ways of building follow the same order. */
+const sorted=new WeakSet;
+const sortBuild=b=>{if(!sorted.has(b)){b.ps=(b.d3?order3:order)(b.ps);sorted.add(b)}};
+/* 'Play it here' goes tile by tile: this is the one to place now, or -1 when the build is done. */
+const nextSlot=()=>S.fill.indexOf(false);
 function go(view,id){Physics.leave();S.view=view;S.id=id??null;S.sel=-1;S.step=0;$('fx')?.setAttribute('class','');S.hist=[];S.arm=null;S.mode='add';
   document.body.dataset.view=view;if(view==='home'){home();return}
   const b=find(id),d=is3(),fr=isFree(),st=view.startsWith('steps');
@@ -618,8 +626,8 @@ function go(view,id){Physics.leave();S.view=view;S.id=id??null;S.sel=-1;S.step=0
   $('mode').hidden=view!=='free3';$('edit').querySelector('[data-c=fold]').hidden=!d;
   $('undo').hidden=$('save').hidden=$('actions').hidden=!fr;
   $('tray').hidden=st;$('steps').hidden=!st;
+  if(b&&!fr)sortBuild(b);
   if(view.startsWith('guide')){S.fill=b.ps.map(()=>false);S.slots=b.ps.map(p=>({...p}))}
-  if(view==='guide3')S.arm=KEYS.find(k=>left()[k]);
   tray();fit();draw()}
 function fit(){if(is3())return D3.fit(true);const W=$('board').clientWidth,Q=$('board').clientHeight,ps=S.view==='free'?S.free:S.view==='guide'?S.slots:find(S.id)?.ps;if(!W)return;
   if(!ps?.length){cam.x=cam.y=0;cam.k=Math.max(28,Math.min(48,W/12))}else{const b=bounds(ps),top=S.view==='free'?0:20;cam.k=Math.min((W-36)/(b[2]-b[0]),(Q-44-top)/(b[3]-b[1]),S.view==='free'?44:64);cam.x=(b[0]+b[2])/2;cam.y=(b[1]+b[3])/2-top/2/cam.k}
@@ -632,12 +640,13 @@ const toWorld=(px,py)=>{const r=$('board').getBoundingClientRect();return[(px-r.
 const toScreen=p=>{const r=$('board').getBoundingClientRect();return[(p.x-cam.x)*cam.k+r.left+r.width/2,(p.y-cam.y)*cam.k+r.top+r.height/2]};
 
 let popI=-1;
+const guideTip=()=>{const i=nextSlot(),p=S.slots[i];return p?`Step ${i+1} of ${S.slots.length}: ${p.c} ${T[p.t].one.replace(/^[A-Z](?=[a-z])/,a=>a.toLowerCase())}. ${i?'':'Tap it below, or drag it onto its shape.'}`:''};
 function draw(){if(is3())return draw3();let s='';const v=S.view;
   if(v==='free'){s=S.free.map(shade).join('')+S.free.map((p,i)=>tile(p,i===popI?'pop':'',`data-i="${i}"`)).join('');const q=S.free[S.sel];if(q)s+=outline(q,'sel')}
-  if(v==='guide'){const on=S.slots.filter((_,i)=>S.fill[i]);s=S.slots.map((p,i)=>S.fill[i]?'':outline(p,'slot',`data-s="${i}"`)).join('')+on.map(shade).join('')+S.slots.map((p,i)=>S.fill[i]?tile(p,i===popI?'pop':''):'').join('')}
+  if(v==='guide'){const on=S.slots.filter((_,i)=>S.fill[i]);s=S.slots.map((p,i)=>S.fill[i]?'':outline(p,i===nextSlot()?'slot next':'slot later',`data-s="${i}"`)).join('')+on.map(shade).join('')+S.slots.map((p,i)=>S.fill[i]?tile(p,i===popI?'pop':''):'').join('')}
   if(v==='steps'){const ps=find(S.id).ps,n=S.step;s=ps.slice(n+1).map(p=>outline(p,'slot')).join('')+ps.slice(0,n).map(shade).join('')+ps.slice(0,n).map(p=>tile(p)).join('')+(ps[n]?tile(ps[n],'now')+outline(ps[n],'sel'):'')}
   $('world').innerHTML=`<g id="fx">${s}</g><g id="gh"></g>`;popI=-1;
-  $('tip').textContent=v==='free'?(S.free.length?'':'Tap a tile below or drag it onto the floor.'):v==='guide'&&!S.fill.some(Boolean)?'Drag each tile onto its shape.':'';
+  $('tip').textContent=v==='free'?(S.free.length?'':'Tap a tile below or drag it onto the floor.'):v==='guide'?guideTip():'';
   topBar()}
 function topBar(){const n=table().length;$('undo').disabled=!S.hist.length||Physics.on;$('save').disabled=!n||(is3()&&!D3.on)||Physics.on;$('mode').querySelector('[data-m=physics]').disabled=!n||(is3()&&!D3.on);
   $('clear').hidden=!isFree()||!n||Physics.on;
@@ -653,7 +662,7 @@ const pick=k=>{if(!S.limit)return S.color;const a=inBox(k);return a.includes(S.c
 $('palette').innerHTML=COLORS.map(c=>`<button data-c="${c}" class="c-${c}" aria-label="${c}" title="${c}"><i></i></button>`).join('');
 function tray(){
   if(S.view.startsWith('steps'))return drawStep();
-  const free=isFree(),ps=free?table():S.slots,used=tally(ps),remaining=free?null:left();
+  const free=isFree(),ps=free?table():S.slots,used=tally(ps),remaining=free?null:left(),next=free?null:S.slots[nextSlot()]?.t;
   const focused=document.activeElement.dataset.t;
   if(free){
     for(const button of $('palette').children)button.setAttribute('aria-pressed',button.dataset.c===S.color);
@@ -663,18 +672,18 @@ function tray(){
     const color=free?pick(k):remaining[k]?.[0],n=used[k]?.length||0;
     const total=free?(S.limit?Math.max(0,S.box[k]-n):n):(remaining[k]?.length||0);
     const label=`${T[k].one}, ${total} ${free&&!S.limit?'used':'left'}`;
-    const selected=is3()&&S.arm===k&&!!color&&S.mode==='add';
+    const selected=free?is3()&&S.arm===k&&!!color&&S.mode==='add':k===next;
     const over=free&&!S.limit&&n>S.box[k];
     return `<button class="chip${selected?' on':''}${over?' over':''}" data-t="${k}" aria-label="${label}" title="${label}"
-      ${is3()?`aria-pressed="${selected}"`:''} ${color?'':'disabled'}>
+      ${is3()&&free?`aria-pressed="${selected}"`:''} ${color&&(free||k===next)?'':'disabled'}>
       ${icon(k,color||used[k]?.[0]||PHOTO[k].split(' ')[0])}${total?`<u>${total}</u>`:''}</button>`;
   };
   const total=free?ps.length:`${S.fill.filter(Boolean).length}/${ps.length}`;
   $('tray').innerHTML=KEYS.filter(k=>free||used[k]).map(chip).join('')+
     `<button class="chip sum" id="sum" title="View magnets"><span><b>${total}</b>${free?'Magnets':'Placed'}</span></button>`;
   if(focused){
-    const next=$('tray').querySelector(`[data-t="${focused}"]:enabled`)||$('tray').querySelector('button:enabled');
-    next.focus({preventScroll:true});
+    const target=$('tray').querySelector(`[data-t="${focused}"]:enabled`)||$('tray').querySelector('button:enabled');
+    target.focus({preventScroll:true});
   }
 }
 function drawStep(){
@@ -713,9 +722,9 @@ function turn(){const p=S.free[S.sel];if(!p)return;mark();const rest=S.free.filt
 function settle(p,rest){let s=snap(p,rest,1.1);if(s)return[s,1];if(!rest.some(q=>overlap(p,q)))return[p,0];s=snap(p,rest,3.2);if(s)return[s,1];
   for(let d=.5;d<40;d+=.5)for(let a=0;a<360;a+=30){const q={...p,x:p.x+d*Math.cos(a*R),y:p.y+d*Math.sin(a*R)};if(!rest.some(o=>overlap(q,o)))return[q,0]}return[p,0]}
 function add(p){mark();const [s,hit]=settle(p,S.free);S.free.push({t:p.t,c:p.c,x:s.x,y:s.y,r:s.r});S.sel=-1;popI=S.free.length-1;hit?sClick():sPlop();changed()}
-function slotFor(p,reach){let best=-1,m=1e9;S.slots.forEach((s,i)=>{if(S.fill[i]||s.t!==p.t)return;const d=Math.hypot(s.x-p.x,s.y-p.y)+(s.c===p.c?0:.5);if(d<reach&&d<m){m=d;best=i}});return best}
-function fillSlot(i,c){const s=S.slots[i];if(s.c!==c){const j=S.slots.findIndex((q,n)=>!S.fill[n]&&q.t===s.t&&q.c===c);if(j>=0)S.slots[j].c=s.c;s.c=c}
-  S.fill[i]=true;popI=i;sClick();if(is3()&&!left()[S.arm])S.arm=KEYS.find(k=>left()[k])||null;tray();draw();if(S.fill.every(Boolean)){const b=find(S.id);party(b);setTimeout(()=>{if(S.view.startsWith('guide')&&S.id===b.id&&S.fill.every(Boolean)&&!$('dlg').open&&!Physics.on)winDlg(b)},2900)}}
+/* The next shape, if a dragged tile is close enough to it. */
+function slotFor(p,reach){const i=nextSlot(),s=S.slots[i];return s&&s.t===p.t&&Math.hypot(s.x-p.x,s.y-p.y)<reach?i:-1}
+function placeNext(){const i=nextSlot();if(i<0)return;S.fill[i]=true;popI=i;sClick();tray();draw();if(S.fill.every(Boolean)){const b=find(S.id);party(b);setTimeout(()=>{if(S.view.startsWith('guide')&&S.id===b.id&&S.fill.every(Boolean)&&!$('dlg').open&&!Physics.on)winDlg(b)},2900)}}
 
 /* ---------- Dragging ---------- */
 let D=null,raf=0;const touches=new Map();
@@ -725,13 +734,13 @@ function startDrag(p,e,from,lift){D={mode:'tile',p:{...p},from,id:e.pointerId,sx
   if(from>=0){const [x,y]=toWorld(e.clientX,e.clientY);D.dx=p.x-x;D.dy=p.y-y}else D.dx=D.dy=0}
 $('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b||b.disabled||D||e.button)return;if(b.id==='sum')return;
   e.preventDefault();try{$('tray').setPointerCapture(e.pointerId)}catch{}
-  const t=b.dataset.t,c=isFree()?pick(t):left()[t][0],first=S.view==='guide'?S.slots.find((s,i)=>!S.fill[i]&&s.t===t&&s.c===c):null;
-  startDrag({t,c,x:0,y:0,r:first?first.r:0},e,-1,e.pointerType==='mouse'?0:46)});
-$('tray').addEventListener('click',e=>{if(e.target.closest('#sum'))return isFree()?countDlg():detail(S.id);const b=e.target.closest('.chip');if(b&&e.detail===0&&!b.disabled)tap(b.dataset.t,true)});
-function tap(t,keyb){if(is3()){S.mode='add';S.arm=S.arm===t&&isFree()?null:t;S.sel=-1;sTurn();if(S.view==='free3'&&!S.free3.length&&S.arm)return addFloor(t,0,0);tray();draw();return}
+  const t=b.dataset.t,next=isFree()?null:S.slots[nextSlot()],c=next?next.c:pick(t);
+  startDrag({t,c,x:0,y:0,r:next?.r||0},e,-1,e.pointerType==='mouse'?0:46)});
+$('tray').addEventListener('click',e=>{if(e.target.closest('#sum'))return isFree()?countDlg():detail(S.id);const b=e.target.closest('.chip');if(b&&e.detail===0&&!b.disabled)tap(b.dataset.t)});
+function tap(t){if(S.view.startsWith('guide'))return placeNext();
+  if(is3()){S.mode='add';S.arm=S.arm===t?null:t;S.sel=-1;sTurn();if(S.view==='free3'&&!S.free3.length&&S.arm)return addFloor(t,0,0);tray();draw();return}
   if(S.view==='free'){if(!pick(t))return;add({t,c:pick(t),x:cam.x,y:cam.y,r:0});return}
-  const c=left()[t]?.[0];if(!c)return;if(keyb)return fillSlot(S.slots.findIndex((s,i)=>!S.fill[i]&&s.t===t&&s.c===c),c);
-  sTurn();S.slots.forEach((s,i)=>{if(s.t===t&&!S.fill[i]){const el=$('world').querySelector(`[data-s="${i}"]`);el?.classList.remove('hint');void el?.getBBox();el?.classList.add('hint')}})}
+}
 $('sv').addEventListener('pointerdown',e=>{if(e.button)return;touches.set(e.pointerId,[e.clientX,e.clientY]);try{$('sv').setPointerCapture(e.pointerId)}catch{}
   if(touches.size===2){if(D?.mode==='tile'){unghost();draw()}const [a,b]=[...touches.values()];D={mode:'pinch',d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:cam.k,w:toWorld((a[0]+b[0])/2,(a[1]+b[1])/2)};return}
   if(D)return;const g=S.view==='free'&&e.target.closest('[data-i]');
@@ -755,7 +764,7 @@ function endDrag(e){touches.delete(e.pointerId);if(!D)return;if(D.mode==='pinch'
   if(!d.moved){if(d.from<0)return tap(d.p.t);if(S.sel===d.from)return turn();S.sel=d.from;S.color=S.free[d.from].c;sTurn();tray();draw();return}
   const out=overTray(e.clientY);
   if(is3()){D3.ghost(null);if(!out)drop3(d.p.t,d.p.c,e.clientX,e.clientY-d.lift);return}
-  if(S.view==='guide'){const i=slotFor(d.p,1.5);if(i>=0)fillSlot(i,d.p.c);else sPlop();return}
+  if(S.view==='guide'){const i=slotFor(d.p,1.5);i>=0?placeNext():sPlop();return}
   if(d.from<0){if(!out)add(d.p);return}
   mark();S.free.splice(d.from,1);if(out){sPlop();changed();return}
   const [s,hit]=settle(d.p,S.free);
@@ -814,7 +823,8 @@ function options(k,rim,ps){const {a,b}=rim,L=v3.len(v3.sub(b,a)),u=v3.unit(v3.su
         sc-=Y[1]*.8;out.push({p,f,i,off,key,sc,hit})}}});
   out.sort((x,y)=>y.sc-x.sc);const seen=new Set(),spin=k==='panes'||k==='slots';
   return out.filter(o=>{const q=o.key+(spin?Math.round(o.p.m[2][0]*2)+','+Math.round(o.p.m[2][1]*2)+','+Math.round(o.p.m[2][2]*2):'');if(seen.has(q))return false;seen.add(q);return true})}
-function order3(ps){const left=ps.map(p=>({t:p.t,c:p.c,m:p.m})).sort((a,b)=>middle(a)[1]-middle(b)[1]),out=[];while(left.length){const rs=rims(out);let i=out.length?left.findIndex(p=>edges3(p).some(([a,b])=>rs.some(r=>near(r.a,a)&&near(r.b,b)||near(r.a,b)&&near(r.b,a)))):0;out.push(left.splice(Math.max(0,i),1)[0])}return out}
+function order3(ps){const low=p=>Math.min(...solid(p.t).map(v=>at3(p.m,v)[1])),same=(a,b,r)=>near(r.a,a)&&near(r.b,b)||near(r.a,b)&&near(r.b,a);
+  return groundUp(ps.map(p=>({t:p.t,c:p.c,m:p.m})).sort((a,b)=>middle(a)[1]-middle(b)[1]),p=>low(p)<.05,out=>{const rs=rims(out);return p=>edges3(p).some(([a,b])=>rs.some(r=>same(a,b,r)))})}
 
 /* ---------- 3D: the scene, drawn with Three.js ---------- */
 const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spinT=0;const geo={},mats={},tex={},view={a:.62,e:.4,d:13,x:0,y:1.4,z:0,ta:null};
@@ -936,7 +946,10 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
     start(cb){lib().then(()=>{init();size();cb()}).catch(e=>{console.error(e);$('tip').textContent='3D could not start here. Check the connection and try again, or build flat.'})},
     show,size,quality,get level(){return level},get on(){return!!ren},
     fit(reset){if(!ren)return;const ps=S.view==='free3'?S.free3:find(S.id)?.ps||[];if(reset){const b=find(S.id);view.a=b?.a??.62;view.e=b?.e??.36;view.ta=null}size();const f=S.view==='free3'?S.friend?1:0:find(S.id)?.friend||0;seated=f?seat(ps,f):null;aim(ps,camera.aspect);ask()},
-    turnTo(p){const c=middle(p),d=[c[0]-view.x,c[2]-view.z];if(Math.hypot(...d)>.35)view.ta=Math.atan2(d[0],d[1])+.35;ask()},
+    /* Turn so a tile shows: a standing tile is seen from its outer side, a lying one from where it is. */
+    turnTo(p){const c=middle(p),d=[c[0]-view.x,c[2]-view.z],n=v3.unit(normal(p)),out=n[0]*d[0]+n[2]*d[1],from=Math.abs(out)>.2?out:n[0]*Math.sin(view.a)+n[2]*Math.cos(view.a);
+      if(Math.hypot(n[0],n[2])>.5){const k=Math.sign(from)||1;view.ta=Math.atan2(k*n[0],k*n[2])+.35}
+      else if(Math.hypot(...d)>.35)view.ta=Math.atan2(d[0],d[1])+.35;ask()},
     /* Turn to an angle, such as a build's best side. */
     face(a=.62){if(!spinT)view.ta=a;ask()},
     move(fn){motion=fn;if(fn&&spinT){view.ta=spinT.to;spinT=0;world.position.y=0}movedAt=0;ask()},
@@ -951,7 +964,9 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
     /* A happy turn that ends on the build's best side, or where it began. */
     spin(best=view.a){view.ta=null;spinT={t:performance.now(),a:view.a,to:view.a+Math.PI*2+norm((best-view.a)/R)*R};ask()},
     tileAt(x,y){const h=ray(x,y).intersectObjects(world.children,true).find(h=>h.object.isMesh&&h.object.parent.userData.i!=null);return h?h.object.parent.userData.i:-1},
-    ghostAt(x,y,t){const hs=ray(x,y).intersectObjects([...ghostG.children,...world.children],true).filter(h=>h.object.isMesh);for(const h of hs){const s=h.object.parent.userData.s;if(s!=null&&(!t||S.slots[s].t===t))return s}return-1},
+    /* The empty shape under a finger, or right beside it: a small finger does not land exactly. */
+    ghostAt(x,y,t){const near=24;for(const [dx,dy] of [[0,0],[near,0],[-near,0],[0,near],[0,-near],[17,17],[-17,17],[17,-17],[-17,-17]]){
+      for(const h of ray(x+dx,y+dy).intersectObjects(ghostG.children,true)){const s=h.object.isMesh?h.object.parent.userData.s:null;if(s!=null&&(!t||S.slots[s].t===t))return s}}return-1},
     /* The closest edge dot to a finger that is not hidden behind a tile. */
     dotAt(x,y,reach){let best=null,m=reach;for(const d of marks.children){const p=d.position.toArray(),[sx,sy]=spot(p),q=Math.hypot(sx-x,sy-y);if(q>=m)continue;const dist=d.position.distanceTo(camera.position),r=new G.Raycaster(camera.position,d.position.clone().sub(camera.position).normalize());if(r.intersectObjects(world.children,true).some(h=>h.object.isMesh&&h.distance<dist-.3))continue;m=q;best=d.userData.rim}return best},
     floorAt(x,y){const o=ray(x,y).ray,k=-o.origin.y/o.direction.y;return k>0&&k<60?[o.origin.x+o.direction.x*k,o.origin.z+o.direction.z*k]:null},
@@ -1078,8 +1093,8 @@ function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button
     const dots=S.mode==='add'&&S.arm?rims(ps).map(r=>({rim:r,at:mid(r.a,r.b),open:along(r,ps).length<2})).filter(d=>d.open||options(S.arm,d.rim,ps).length):[];
     D3.show(ps,{sel:S.sel,dots,pop:popI,friend:S.friend?1:0});D3.sit(Physics.left?.friend);
     tip=S.mode==='remove'?(ps.length?'Tap a tile to take it away.':'The floor is empty.'):!ps.length?'Tap a tile below to start.':S.arm?(dots.some(d=>d.open)?'Tap a yellow dot to add it there.':dots.length?'Tap a white dot to add it there.':'No room on this build. Tap the floor to start a new part.'):ps[S.sel]?'Fold it, turn it, or pick a new color.':'Pick a tile, or tap one here to change it.'}
-  else if(v==='guide3'){const c=left()[S.arm]?.[0];D3.show(S.slots.filter((_,i)=>S.fill[i]),{ghosts:S.slots.map((p,i)=>({p,i,on:p.t===S.arm&&p.c===c})).filter(g=>!S.fill[g.i]),pop:popI>=0?S.slots.filter((_,i)=>S.fill[i]).indexOf(S.slots[popI]):-1,friend:S.fill.every(Boolean)?find(S.id).friend||0:0});
-    if(!S.fill.some(Boolean))tip='Tap the shape that lights up. Drag to look around.'}
+  else if(v==='guide3'){const i=nextSlot(),p=S.slots[i],placed=S.slots.filter((_,k)=>S.fill[k]);
+    D3.show(placed,{ghosts:p?[{p,i,on:true}]:[],pop:popI>=0?placed.indexOf(S.slots[popI]):-1,friend:p?0:find(S.id).friend||0});if(p)D3.turnTo(p);tip=guideTip()}
   else if(v==='steps3'){const ps=find(S.id).ps,n=S.step;D3.show(ps.slice(0,n),{now:ps[n],friend:ps[n]?0:find(S.id).friend||0});if(ps[n])D3.turnTo(ps[n]);else D3.face(find(S.id).a);if(!n)tip='Drag to look around it.'}
   popI=-1;$('tip').textContent=tip}
 function put3(p,how){mark();S.free3.push({t:p.t,c:p.c,m:p.m});S.sel=popI=S.free3.length-1;S.last=how;if(!pick(S.arm||p.t))S.arm=null;how?sClick():sPlop();changed()}
@@ -1103,10 +1118,10 @@ let hv=null;
 function hover3(t,c,x,y){if(!D3.on)return false;if(S.view==='guide3'){const i=D3.ghostAt(x,y,t);D3.ghost(i>=0?{...S.slots[i],c}:null);return i>=0}
   if(S.arm!==t||S.mode!=='add'){S.arm=t;S.mode='add';S.sel=-1;tray();draw3()}
   const r=D3.dotAt(x,y,46);if(r!==hv?.rim)hv=r?{rim:r,o:options(t,r,S.free3)[0]}:null;D3.ghost(hv?.o?{...hv.o.p,c}:null);return!!hv?.o}
-function drop3(t,c,x,y){hv=null;if(S.view==='guide3'){const i=D3.ghostAt(x,y,t);return i>=0?fillSlot(i,c):sPlop()}
+function drop3(t,c,x,y){hv=null;if(S.view==='guide3'){const i=D3.ghostAt(x,y,t);return i>=0?placeNext():sPlop()}
   S.arm=t;const r=D3.dotAt(x,y,46);if(r)return addRim(t,r);const f=D3.floorAt(x,y);if(f)addFloor(t,...f)}
 function tap3(x,y){if(!D3.on)return;if(Physics.on)return Physics.away();
-  if(S.view==='guide3'){const i=D3.ghostAt(x,y,S.arm);if(i>=0)return fillSlot(i,left()[S.arm][0]);const j=D3.ghostAt(x,y);if(j>=0){S.arm=S.slots[j].t;sTurn();tray();draw3()}return}
+  if(S.view==='guide3'){if(D3.ghostAt(x,y)>=0)placeNext();return}
   if(S.view!=='free3')return;
   if(S.mode==='remove'){const i=D3.tileAt(x,y);if(i>=0){S.sel=i;drop1()}return}
   if(S.arm){const r=D3.dotAt(x,y,34);if(r)return addRim(S.arm,r)}

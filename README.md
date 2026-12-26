@@ -23,6 +23,10 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 
 Saved builds and tile counts are kept in the browser, not in this folder.
 
+## Building a ready build
+
+"Play it here" and "Build it for real" follow the same order, from the ground up: always the lowest tile that stands on the floor or joins what is already built. "Play it here" shows one glowing shape at a time, and only that tile can be placed.
+
 ## Physics
 
 In the 3D builder, the second tile on an edge can lean any way. More tiles can join that edge only at right angles, so they never fan out. A yellow dot is a free edge; a small white dot has room for one more tile.
