@@ -241,8 +241,10 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 #mode .glyph,#edit .glyph{width:21px;height:21px}
 #mode [data-m=remove][aria-pressed=true]{background:#cf2541;box-shadow:0 3px 0 #9d1733}
 #mode [data-m=friend][aria-pressed=true]{background:#9c3fd5;box-shadow:0 3px 0 #7928af}
-#letgo{position:absolute;right:12px;bottom:12px;display:flex;gap:7px;align-items:center;padding:0 16px 0 12px;border-radius:15px;font-weight:600;color:var(--blue);background:var(--table);box-shadow:0 3px 0 var(--line)}
-#letgo .glyph{width:21px;height:21px}
+#clear{left:12px}#letgo{right:12px}
+#letgo,#clear{position:absolute;bottom:12px;display:flex;gap:7px;align-items:center;padding:0 16px 0 12px;border-radius:15px;font-weight:600;color:var(--blue);background:var(--table);box-shadow:0 3px 0 var(--line)}
+#letgo .glyph,#clear .glyph{width:21px;height:21px}#letgo[hidden],#clear[hidden]{display:none}
+#clear{color:#ff9aa8}
 #letgo[aria-pressed=true]{color:#fff}
 #mode [data-m=physics][aria-pressed=true],#letgo[aria-pressed=true]{background:#0b8f6a;box-shadow:0 3px 0 #076a4e}
 #tools,#tray{transition:opacity .2s}
@@ -351,6 +353,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
     <svg id="sv" role="application" aria-label="Building table"><g id="world"></g></svg>
     <canvas id="cv" hidden aria-label="3D building floor"></canvas>
     <p id="tip" role="status"></p>
+    <button id="clear" title="Take every tile away" hidden><svg class="glyph" aria-hidden="true"><use href="#bin"/></svg>Clear all</button>
     <button id="letgo" data-m="physics" hidden><svg class="glyph" aria-hidden="true"><use href="#tumble"/></svg>Physics</button>
   </div>
   <footer id="bottom">
@@ -638,6 +641,7 @@ function draw(){if(is3())return draw3();let s='';const v=S.view;
   $('tip').textContent=v==='free'?(S.free.length?'':'Tap a tile below or drag it onto the floor.'):v==='guide'&&!S.fill.some(Boolean)?'Drag each tile onto its shape.':'';
   topBar()}
 function topBar(){const n=table().length;$('undo').disabled=!S.hist.length||Physics.on;$('save').disabled=!n||(is3()&&!D3.on)||Physics.on;$('mode').querySelector('[data-m=physics]').disabled=!n||(is3()&&!D3.on);
+  $('clear').hidden=!isFree()||!n||Physics.on;
   $('letgo').hidden=!is3()||isFree()||!D3.on||!built().ps.length;$('letgo').setAttribute('aria-pressed',Physics.on);$('tools').inert=$('tray').inert=Physics.on}
 
 /* ---------- Tray ---------- */
@@ -697,6 +701,8 @@ $('undo').onclick=()=>{if(!S.hist.length)return;S[S.view]=JSON.parse(S.hist.pop(
 $('tools').addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;
   if(c==='turn')return is3()?swing('turn'):turn();if(c==='fold')return swing('fold');if(c==='bin')return drop1();
   S.color=c;const p=table()[S.sel];if(p&&p.c!==c&&(!S.limit||inBox(p.t,p).includes(c))){mark();p.c=c}sTurn();changed()});
+/* Empties the floor in one go. Undo brings the tiles back, so there is no need to ask first. */
+function clearAll(){if(!isFree()||!table().length||Physics.on)return;mark();table().length=0;S.sel=-1;S.arm=null;S.mode='add';if(is3()&&S.friend){S.friend=false;keep('friend',false)}sPlop();changed();$('tip').textContent='All cleared. Tap Undo to bring your tiles back.'}
 function drop1(){const ps=table();if(!ps[S.sel])return;mark();ps.splice(S.sel,1);S.sel=-1;sPlop();changed()}
 function turn(){const p=S.free[S.sel];if(!p)return;mark();const rest=S.free.filter(q=>q!==p);
   /* a turned tile looks for a way to stay attached, else it just turns */
@@ -1081,7 +1087,7 @@ function sndIcon(){
 $('homeSound').onclick=$('snd').onclick=()=>{S.mute=!S.mute;keep('mute',S.mute);sndIcon();sClick()};
 $('back').onclick=()=>go('home');$('goFree').onclick=()=>go('free');$('go3').onclick=()=>go('free3');$('unhide').onclick=()=>{S.gone=[];keep('gone',[]);home()};
 $('mode').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='physics')return Physics.toggle();Physics.stop();if(m==='friend'){S.friend=!S.friend;keep('friend',S.friend);sPlop();draw();if(S.friend)D3.fit();return}S.mode=m;S.sel=-1;sTurn();tray();draw()};
-$('letgo').onclick=Physics.toggle;$('goBox').onclick=boxDlg;$('fit').onclick=fit;$('save').onclick=()=>saveDlg();
+$('letgo').onclick=Physics.toggle;$('clear').onclick=clearAll;$('goBox').onclick=boxDlg;$('fit').onclick=fit;$('save').onclick=()=>saveDlg();
 
 let lastW=0;const ro=new ResizeObserver(()=>{const w=$('board').clientWidth;if(!w||S.view==='home')return;if(is3()){D3.size();return}if(S.view!=='free'||Math.abs(w-lastW)>60)fit();else place();lastW=w});ro.observe($('board'));
 const boot=d=>{sndIcon();home();
