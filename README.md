@@ -23,7 +23,7 @@ Saved builds and tile counts are kept in the browser, not in this folder.
 
 ## Physics
 
-The Physics button on every 3D screen lets go of the build. Joined edges hold like magnets: they swing like a hinge, and let go when pulled too hard. Drag a tile to pull it, tap one to knock it, and press Physics again to put everything back. It works on a copy, so the build itself never changes. The physics engine (about 1.2 MB) is only downloaded the first time the button is pressed.
+The Physics button on every 3D screen lets go of the build. Joined edges hold like magnets: they swing like a hinge, and let go when pulled too hard. Free edges that come close pull at each other and click together. Drag a tile to pull it off or to join it to another, tap one to knock it, and press Physics again to put everything back. It works on a copy, so the build itself never changes. The physics engine (about 1.2 MB) is only downloaded the first time the button is pressed.
 
 ## Credits
 

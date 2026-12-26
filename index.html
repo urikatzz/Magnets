@@ -923,9 +923,9 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
     place(tiles,friend){for(const g of world.children)if(g.userData.i!=null)setTile(g,tiles[g.userData.i]);if(friend&&seated){seated.position.set(...friend.at);seated.quaternion.copy(friend.turn)}},
     get friend(){return seated?.parent===world&&{at:seated.position.toArray(),scale:seated.scale.x}},
     /* What is under a finger: which tile (or 'friend'), the point, and the way the finger points. */
-    touch(x,y){const q=ray(x,y);for(const h of q.intersectObjects(world.children,true)){if(!h.object.isMesh)continue;let o=h.object;while(o.parent!==world)o=o.parent;const what=o===seated?'friend':o.userData.i;if(what!=null)return{what,at:h.point.toArray(),way:q.ray.direction.toArray()}}return null},
-    /* Where a finger points on the screen-facing plane through a point. */
-    planeAt(x,y,p){const{origin:o,direction:d}=ray(x,y).ray,n=camera.getWorldDirection(new G.Vector3()),k=new G.Vector3(...p).sub(o).dot(n)/d.dot(n);return o.clone().addScaledVector(d,k).toArray()},
+    touch(x,y){const q=ray(x,y);for(const h of q.intersectObjects(world.children,true)){if(!h.object.isMesh)continue;let o=h.object;while(o.parent!==world)o=o.parent;const what=o===seated?'friend':o.userData.i;if(what!=null)return{what,at:h.point.toArray(),from:q.ray.origin.toArray(),way:q.ray.direction.toArray()}}return null},
+    /* The line from the eye through a finger. */
+    look(x,y){const{origin,direction}=ray(x,y).ray;return{from:origin.toArray(),way:direction.toArray()}},
     spin(){spinT={t:performance.now(),a:view.a};ask()},
     tileAt(x,y){const h=ray(x,y).intersectObjects(world.children,true).find(h=>h.object.isMesh&&h.object.parent.userData.i!=null);return h?h.object.parent.userData.i:-1},
     ghostAt(x,y,t){const hs=ray(x,y).intersectObjects([...ghostG.children,...world.children],true).filter(h=>h.object.isMesh);for(const h of hs){const s=h.object.parent.userData.s;if(s!=null&&(!t||S.slots[s].t===t))return s}return-1},
@@ -948,13 +948,14 @@ const Physics=(()=>{
   const ENGINE='https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs';
   let engine=null,sim=null,held=null,tiles=[],starting=0,clicked=0;
   /* The engine is big, so it is only fetched the first time someone wants it. */
-  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js')])
+  /* Raise ?v= whenever magnets.js changes, so a browser never pairs this page with an old copy of it. */
+  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=2')])
     .then(([R])=>R).catch(e=>{engine=null;throw e});
   const piece=p=>({m:p.m,outline:solid(p.t),parts:parts3(p.t),core:SHR[p.t],heart:parts3(p.t).map(q=>inset(q,.35))});
   const body=what=>what==='friend'?tiles.length:what;
   function step(seconds){
-    const lost=sim.advance(seconds),now=performance.now();
-    if(lost&&now-clicked>70){clicked=now;sClick()}
+    const{dropped,joined}=sim.advance(seconds),now=performance.now();
+    if((dropped||joined)&&now-clicked>70){clicked=now;joined?sClick():sPlop()}
     D3.place(sim.tiles(),sim.friend());
     return !sim.resting}
   async function start(){
@@ -971,15 +972,15 @@ const Physics=(()=>{
   /* The button: let go, or put everything back. */
   const toggle=()=>{if(!stop())return start();sPlop();tray();draw()};
   return{toggle,stop,get on(){return!!sim},
-    grab(x,y){const t=sim&&D3.touch(x,y);if(!t)return false;held=t;sim.grab(body(t.what),t.at);D3.ask();return true},
-    lead(x,y){if(!held)return;sim.lead(D3.planeAt(x,y,held.at));D3.ask()},
+    grab(x,y){const t=sim&&D3.touch(x,y);if(!t)return false;held=t;sim.grab(body(t.what),t.at,t.from,t.way);D3.ask();return true},
+    lead(x,y){if(!held)return;const{from,way}=D3.look(x,y);sim.lead(from,way);D3.ask()},
     drop(tapped){if(!held)return;sim.release();if(tapped)sim.poke(body(held.what),held.at,held.way);held=null;D3.ask()}}})();
 
 /* ---------- 3D: playing ---------- */
 function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==='friend'?S.friend:b.dataset.m==='physics'?Physics.on:b.dataset.m===S.mode&&!Physics.on));
   if(!D3.on){$('tip').textContent='Getting the 3D tiles ready...';return D3.start(()=>{D3.fit();if(is3())draw3()})}
   let tip='';
-  if(Physics.on){const{ps,friend}=built();D3.show(ps,{friend});tip='Drag a tile to pull it. Tap one to knock it. Press Physics again to rebuild.'}
+  if(Physics.on){const{ps,friend}=built();D3.show(ps,{friend});tip='Drag tiles apart, or together until they click. Tap to knock. Press Physics to rebuild.'}
   else if(v==='free3'){const ps=S.free3,c=S.arm&&pick(S.arm);if(S.arm&&!c)S.arm=null;
     const dots=S.mode==='add'&&S.arm?rims(ps).map(r=>({rim:r,at:mid(r.a,r.b),open:r.by.length<2})):[];
     D3.show(ps,{sel:S.sel,dots,pop:popI,friend:S.friend?1:0});
