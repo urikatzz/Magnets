@@ -645,7 +645,7 @@ function draw(){if(is3())return draw3();let s='';const v=S.view;
 function topBar(){const n=table().length;$('undo').disabled=!S.hist.length||Physics.on;$('save').disabled=!n||(is3()&&!D3.on)||Physics.on;$('mode').querySelector('[data-m=physics]').disabled=!n||(is3()&&!D3.on);
   $('clear').hidden=!isFree()||!n||Physics.on;
   $('stepback').hidden=!is3()||!Physics.on&&!Physics.steps;$('stepback').disabled=!Physics.steps;
-  $('letgo').hidden=!is3()||isFree()||!D3.on||!built().ps.length;$('letgo').setAttribute('aria-pressed',Physics.on);$('tools').inert=$('tray').inert=Physics.on}
+  $('letgo').hidden=!is3()||isFree()||!D3.on||!built().ps.length;$('letgo').setAttribute('aria-pressed',Physics.playing);$('tools').inert=$('tray').inert=Physics.on}
 
 /* ---------- Tray ---------- */
 const left=()=>{const o={};S.slots.forEach((p,i)=>{if(!S.fill[i])(o[p.t]??=[]).push(p.c)});return o};
@@ -971,7 +971,7 @@ function built(){
    on the other screens only until you go on to another step or screen. ---------- */
 const Physics=(()=>{
   const ENGINE='https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs';
-  let engine=null,sim=null,held=null,tiles=[],starting=0,clicked=0,ring=null,first=null,steps=[],left=null;
+  let engine=null,sim=null,held=null,tiles=[],starting=0,clicked=0,ring=null,first=null,steps=[],left=null,ending=0;
   /* The engine is big, so it is only fetched the first time someone wants it. */
   /* Raise ?v= whenever magnets.js changes, so a browser never pairs this page with an old copy of it. */
   const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=7')])
@@ -982,13 +982,14 @@ const Physics=(()=>{
     const{dropped,joined}=sim.advance(seconds),now=performance.now();
     if((dropped||joined)&&now-clicked>70){clicked=now;joined?sClick():sPlop()}
     D3.place(sim.tiles(),sim.friend());showRings();
+    if(ending&&(sim.resting||(ending-=seconds)<=0)){ending=0;queueMicrotask(finish);return false}
     return !sim.resting}
-  const HINT={play:'Drag tiles apart, or together until they click. Tap to knock. Step back undoes a move.',off:'Physics is off. Tap it to play on, or step back to undo.',turn:'Drag a ring to turn it, or drag the tile to move it. Tap the floor to drop it.'};
+  const HINT={play:'Drag tiles apart, or together until they click. Tap to knock. Step back undoes a move.',off:'Physics is off. Tap it to play on, or step back to undo.',ending:'Letting everything come to rest...',turn:'Drag a ring to turn it, or drag the tile to move it. Tap the floor to drop it.'};
   /* A tile that floats gets rings around it, just outside its corners. */
   function showRings(){
     const f=sim?.floating;
     D3.rings.show(f?{at:f.at,axes:f.axes,size:reach(tiles[f.n])+.35}:null);
-    const hint=f?HINT.turn:HINT.play;if(sim&&$('tip').textContent!==hint)$('tip').textContent=hint}
+    const hint=ending?HINT.ending:f?HINT.turn:HINT.play;if(sim&&$('tip').textContent!==hint)$('tip').textContent=hint}
   const reach=p=>{const c=middle(p);return Math.max(...solid(p.t).map(v=>v3.len(v3.sub(at3(p.m,v),c))))};
   async function start(){
     if(sim||!D3.on||!built().ps.length)return;
@@ -1003,9 +1004,13 @@ const Physics=(()=>{
   const close=(m,n,p)=>v3.len(v3.sub(middle({t:p.t,m}),middle({t:p.t,m:n})))<.05&&v3.dot(m[1],n[1])>.9994&&v3.dot(m[2],n[2])>.9994;
   const alike=(a,b)=>a.every((m,i)=>close(m,b[i],tiles[i]));
   const same=(a,b)=>alike(a.tiles,b.tiles)&&a.bonds.length===b.bonds.length&&a.floating?.n===b.floating?.n&&(!a.friend||v3.len(v3.sub(a.friend.at,b.friend.at))<.05);
+  /* Turning physics off first lets everything land. Some heaps never lie quite still, so it does not wait longer than this. */
+  const LAND={most:4,quick:500};
   function stop(){
     starting++;if(!sim)return false;
-    const end=sim.snapshot();D3.move(null);sim.free();sim=held=ring=null;D3.rings.show(null);settle(end);return true}
+    /* Leaving the builder in the middle of a fall: work out quickly where things land, so nothing is kept hanging in the air. */
+    if(isFree()&&(sim.floating||!sim.resting)){sim.release();for(const t=performance.now();!sim.resting&&performance.now()-t<LAND.quick;)sim.advance(1/60)}
+    ending=0;const end=sim.snapshot();D3.move(null);sim.free();sim=held=ring=null;D3.rings.show(null);settle(end);return true}
   /* Tiles that hardly moved go exactly to their old place, so a build does not slowly drift apart. */
   function settle(end){
     const was=tiles.map(p=>p.m),now=was.map((m,i)=>close(m,end.tiles[i],tiles[i])?m:end.tiles[i]),moved=now.some((m,i)=>m!==was[i]);
@@ -1014,7 +1019,7 @@ const Physics=(()=>{
     if(moved&&tiles===S.free3){
       /* The moves become steps of the normal Undo. */
       const put=ms=>tiles.map((p,i)=>({t:p.t,c:p.c,m:ms[i]})),states=[was];
-      for(const{tiles:ms}of steps)if(!alike(states.at(-1),ms))states.push(ms);
+      for(const{tiles:ms,floating}of steps)if(!floating&&!alike(states.at(-1),ms))states.push(ms);
       if(states.length>1&&alike(states.at(-1),now))states.pop();
       states.forEach(ms=>mark(put(ms)));
       S.free3=put(now);keep('free3',S.free3)}
@@ -1022,14 +1027,23 @@ const Physics=(()=>{
   /* Off, and forget what came of it. */
   const leave=()=>{stop();left=null;steps=[]};
   function back(){
-    const s=steps.pop();if(!s)return;
+    if(ending)finish();
+    let s=steps.pop();if(!s)return;
+    /* With physics off no tile hangs in the air, so those moments are passed over. */
+    while(!sim&&s.floating&&steps.length)s=steps.pop();
     held=ring=null;D3.rings.drop();sTurn();
     if(sim){sim.restore(s);topBar();D3.ask()}
     else{left=steps.length?s:null;draw3()}}
-  const toggle=()=>{if(!stop())return start();sPlop();tray();draw()};
-  return{toggle,stop,leave,back,get hint(){return sim?HINT.play:HINT.off},get on(){return!!sim},get left(){return left},get steps(){return steps.length},
+  const finish=()=>{if(stop()){tray();draw()}};
+  function toggle(){
+    if(!sim)return start();
+    if(ending){ending=0;sTurn();draw3();return}
+    sPlop();
+    if(!sim.floating&&!held&&sim.resting)return finish();
+    held=ring=null;D3.rings.drop();sim.release();ending=LAND.most;draw3();D3.ask()}
+  return{toggle,stop,leave,back,get hint(){return ending?HINT.ending:sim?HINT.play:HINT.off},get playing(){return!!sim&&!ending},get on(){return!!sim},get left(){return left},get steps(){return steps.length},
     grab(x,y){
-      if(!sim)return false;
+      if(!sim||ending)return false;
       const t=D3.touch(x,y);ring=D3.rings.grab(x,y,!!t&&body(t.what)===sim.floating?.n);
       if(!ring&&!t)return false;
       record();
@@ -1052,7 +1066,7 @@ const Physics=(()=>{
     away(){if(sim?.floating){record();sim.release();sPlop();D3.ask()}}}})();
 
 /* ---------- 3D: playing ---------- */
-function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==='friend'?S.friend:b.dataset.m==='physics'?Physics.on:b.dataset.m===S.mode&&!Physics.on));
+function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==='friend'?S.friend:b.dataset.m==='physics'?Physics.playing:b.dataset.m===S.mode&&!Physics.on));
   if(!D3.on){$('tip').textContent='Getting the 3D tiles ready...';return D3.start(()=>{D3.fit();if(is3())draw3()})}
   let tip='';
   if(Physics.on||Physics.left&&!isFree()){const{ps,friend}=built();D3.show(ps,{friend});D3.sit(Physics.left?.friend);tip=Physics.hint}
