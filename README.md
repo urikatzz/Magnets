@@ -19,6 +19,9 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `render/sunny.js`: contact shadows, haze, glow and film colors
 - `render/sky.js`: the sky that lights the scene
 - `render/handles.js`: the arrows and rings that move and turn a floating tile
+- `toys/models.js`: how the 36 little animals look, all made from round shapes
+- `toys/ground.js`: a map of where there is room to walk between the tiles
+- `toys/troupe.js`: what the animals do and say
 - `physics/magnets.js`: how a build falls, folds and comes apart
 
 Saved builds and tile counts are kept in the browser, not in this folder.
@@ -26,6 +29,10 @@ Saved builds and tile counts are kept in the browser, not in this folder.
 ## Building a ready build
 
 "Play it here" and "Build it for real" follow the same order, from the ground up: always the lowest tile that stands on the floor or joins what is already built. "Play it here" shows one glowing shape at a time, and only that tile can be placed.
+
+## Toys
+
+The Toys button on every 3D screen lets eight little animals out, a different group each time. They walk, hop, chat, and go in and out of a build wherever there is an opening wide enough. They never go through a tile. When tiles move, are added or taken away, the map of the floor is made again a few times a second, so a wall that is pulled off becomes a door. Tap an animal to make it jump and talk, or drag it somewhere else, also into a closed room. They walk around tiles but do not push them, and a tile that lands on one makes it hop aside. They only live on the screen: they are not saved with a build.
 
 ## Physics
 
