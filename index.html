@@ -545,7 +545,7 @@ const find=id=>BUILDS.find(b=>b.id===id)||BUILDS3.find(b=>b.id===id)||S.mine.fin
 
 /* ---------- Sound ---------- */
 let ac;const tone=(f,t,d,v=.16,type='triangle')=>{if(S.mute)return;try{ac??=new (window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch{}};
-const sClick=()=>{tone(1900,0,.03,.2,'square');tone(720,.012,.07,.22);try{navigator.vibrate?.(12)}catch{}};
+const sClick=()=>{tone(1900,0,.03,.2,'square');tone(720,.012,.07,.22);};
 const sPlop=()=>tone(260,0,.12,.18,'sine'),sTurn=()=>tone(540,0,.05,.1),sWin=()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.13,.3,.16));
 
 /* ---------- Pictures and lists ---------- */
