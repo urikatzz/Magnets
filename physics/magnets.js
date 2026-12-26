@@ -22,11 +22,12 @@ window.magnetPhysics = (() => {
   /* After a click the hand goes soft, so the tile stays put until the finger really moves away from it. */
   const STUCK = { strength: 30, leave: .9 };
   /* A gap that a held tile fits turns the tile and draws it in, while the finger is this close to its middle. */
-  const GAP = { beside: .9, strength: 70, joins: .3, corner: .15, seen: 2.6, hand: 30 };
+  const GAP = { beside: .9, strength: 70, joins: .3, moves: .5, corner: .15, seen: 2.6, hand: 30 };
   /* A click soaks up the speed of the tile, and holds extra hard for a moment. */
   const CLICK = { keeps: .25, grip: 3, time: .35 };
-  /* While a tile is in the hand, a big build is steadied as if by the other hand: it hardly moves, and tiles come off easier. */
-  const STEADY = { most: 7, grip: .6, mass: 1.7 };
+  /* While a tile is in the hand, a big build is steadied as if by the other hand: it hardly moves,
+     its other magnets hold tighter, and the held tile comes off easier. */
+  const STEADY = { most: 14, grip: .35, rest: 4, mass: 1.7 };
   const AIR = { slide: .15, turn: .5 };
   const THIN = .025, THICK = .065, SKIN = .055;                // half the thickness of a tile's core, its heart, and its full size on the floor
   const FLOOR = { half: 23, top: -SKIN, lawn: -.42 };
@@ -261,7 +262,7 @@ window.magnetPhysics = (() => {
       for (const i of bodies) if (i.edges && !seen.has(i)) { const group = [...together(i)]; group.forEach(j => seen.add(j)); settle(group); }
       for (const bond of bonds) {
         const mine = held && (bond.a === held || bond.b === held);
-        const grip = ticks < bond.fresh ? CLICK.grip : own && mine && !hand.stuck ? STEADY.grip : 1;
+        const grip = ticks < bond.fresh ? CLICK.grip : own && mine && !hand.stuck ? STEADY.grip : held && !mine ? STEADY.rest : 1;
         for (const h of bond.ends) h.strength = MAGNET.strength * bond.size / 2 * grip;
       }
     }
@@ -282,7 +283,7 @@ window.magnetPhysics = (() => {
           if (crowded(f.e, into(v, a, la)) || crowded(g.e, into(w, b, lb))) continue;
           const N = cross(a, b), tilt = Math.abs(dot(N, column(held.M, 2))) / length(N), deep = dot(sub(middle, from), way);
           const score = off + Math.abs(deep - hand.depth) * .1 + (1 - tilt) * .2;
-          if (!(best?.score <= score)) best = { score, deep, spots: [[f.i, c.at, v], [f.i, first, p], [g.i, second, q]] };
+          if (!(best?.score <= score)) best = { score, deep, middle, spots: [[f.i, c.at, v], [f.i, first, p], [g.i, second, q]] };
         }
       } });
       return best;
@@ -293,7 +294,7 @@ window.magnetPhysics = (() => {
       const own = hand?.a.edges && together(hand.a), mates = new Map();
       for (const i of shapes) i.now = i.edges.map(e => ({ size: e.size, from: add(i.x, mul(i.M, e.from)), to: add(i.x, mul(i.M, e.to)), inside: mul(i.M, e.inside) }));
       const mate = (i, e, inside) => { const at = i.now[e]; mates.has(at) ? mates.get(at).push(inside) : mates.set(at, [inside]); };
-      for (const { a, ea, b, eb } of bonds) { mate(a, ea, b.now[eb].inside); mate(b, eb, a.now[ea].inside); }
+      for (const { a, ea, b, eb } of bonds) if (!hand?.stuck || a !== hand.a && b !== hand.a) { mate(a, ea, b.now[eb].inside); mate(b, eb, a.now[ea].inside); }
       /* No room where another tile already lies the same way. */
       const crowded = (e, inside) => dot(e.inside, inside) > FOLDED || !!mates.get(e)?.some(m => dot(m, inside) > FOLDED);
       let aim = null;
@@ -309,7 +310,17 @@ window.magnetPhysics = (() => {
           if (beside < AIM.beside && Math.abs(deep) < AIM.depth && !(aim?.score < beside + Math.abs(deep) * .1)) aim = { deep, score: beside + Math.abs(deep) * .1 };
         }));
       } });
-      const gap = own && hand.way && gapFor(hand.a, own, crowded), arrived = gap && gap.spots.every(([, mine, to]) => length(sub(add(hand.a.x, mul(hand.a.M, mine)), to)) < GAP.joins);
+      let gap = own && hand.way && gapFor(hand.a, hand.stuck ? new Set([hand.a]) : own, crowded);
+      /* A tile that clicked onto some edge on its way lets go again when the finger points at a gap it fits. */
+      if (gap && hand.stuck) {
+        if (length(sub(gap.middle, hand.a.x)) < GAP.moves) gap = null;
+        else {
+          const mine = b => b.a === hand.a || b.b === hand.a;
+          for (const b of bonds) if (mine(b)) parted.set(key(b.a, b.b), ticks + PULL.again / STEP / 2);
+          bonds = bonds.filter(b => !mine(b)); hand.stuck = false;
+        }
+      }
+      const arrived = gap && gap.spots.every(([, mine, to]) => length(sub(add(hand.a.x, mul(hand.a.M, mine)), to)) < GAP.joins);
       if (hand) { hand.drawn = !!gap; slip(!!gap); }
       if (gap) { hand.depth += (gap.deep - hand.depth) * AIM.ease; follow(); }
       else if (aim) { hand.depth = Math.max(1, hand.depth + aim.deep * AIM.ease); follow(); }
