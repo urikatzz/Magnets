@@ -26,7 +26,7 @@ Saved builds and tile counts are kept in the browser, not in this folder.
 
 In the 3D builder, the second tile on an edge can lean any way. More tiles can join that edge only at right angles, so they never fan out. A yellow dot is a free edge; a small white dot has room for one more tile.
 
-The Physics button on every 3D screen lets go of the build. Joined edges hold like magnets: they swing like a hinge, and let go when pulled too hard. Free edges that come close pull at each other and click together. Drag a tile to pull it off or to join it to another, tap one to knock it. A loose tile floats where it is let go, with rings around it to turn it; tap the floor to drop it. Press Physics again to put everything back. It works on a copy, so the build itself never changes. The physics engine (about 1.2 MB) is only downloaded the first time the button is pressed.
+The Physics button on every 3D screen lets go of the build. Joined edges hold like magnets: they swing like a hinge, and let go when pulled too hard. Free edges that come close pull at each other and click together. Drag a tile to pull it off or to join it to another, tap one to knock it. A loose tile floats where it is let go, with rings around it to turn it; tap the floor to drop it. Step back undoes one move at a time. Press Physics again to turn it off: everything stays where it is. In the 3D builder that becomes the build, and Undo can still go back; on the other screens the build is whole again once you go to another step or screen. The physics engine (about 1.2 MB) is only downloaded the first time the button is pressed.
 
 ## Credits
 

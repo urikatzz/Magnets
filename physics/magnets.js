@@ -200,8 +200,8 @@ window.magnetPhysics = (() => {
       for (const p of t.parts) solid(RAPIER.ColliderDesc.convexHull(plate(p, middle, SKIN, SKIN)), item, group(SKIRT, GROUND));
     }
     if (friend) {
-      const k = friend.scale, up = FRIEND.middle * k;
-      const item = body(add(friend.at, [0, up, 0]), { x: 0, y: 0, z: 0, w: 1 }, FRIEND.mass * k ** 3, FRIEND.inertia.map(i => i * k ** 5));
+      const k = friend.scale, up = FRIEND.middle * k, turn = friend.turn ?? { x: 0, y: 0, z: 0, w: 1 };
+      const item = body(add(friend.at, column(turned(turn), 1), up), turn, FRIEND.mass * k ** 3, FRIEND.inertia.map(i => i * k ** 5));
       item.up = up;
       const part = (desc, y, z) => solid(desc.setTranslation(0, y * k - up, z * k), item, group(TOY, CORE | GROUND));
       part(RAPIER.ColliderDesc.cuboid(.85 * k, .3 * k, .85 * k), .33, .3);
@@ -512,6 +512,31 @@ window.magnetPhysics = (() => {
         if (!friend) return null;
         const i = bodies[tiles.length];
         return { at: add(i.x, column(i.M, 1), -i.up), turn: i.b.rotation() };
+      },
+      /* Everything needed to come back to this moment, as plain data: it also fits a new simulation of the same tiles. */
+      snapshot() {
+        return {
+          tiles: this.tiles(), friend: this.friend(), poses: bodies.map(i => ({ x: i.x, turn: { ...i.b.rotation() } })),
+          bonds: bonds.map(({ a, b, ea, eb, size, ends }) => ({ a: bodies.indexOf(a), b: bodies.indexOf(b), ea, eb, size, mine: ends.map(h => h.la), theirs: ends.map(h => h.lb) })),
+          floating: hand?.floating ? { n: bodies.indexOf(hand.a), angle: hand.angle } : null
+        };
+      },
+      restore({ poses, bonds: kept, floating }) {
+        this.release();
+        bodies.forEach((i, n) => {
+          i.b.setTranslation(xyz(poses[n].x), true); i.b.setRotation(poses[n].turn, true);
+          i.b.setLinvel(xyz([0, 0, 0]), true); i.b.setAngvel(xyz([0, 0, 0]), true);
+        });
+        fetch();
+        parted.clear();
+        const place = (item, l) => add(item.x, mul(item.M, l));
+        bonds = kept.map(k => { const a = bodies[k.a], b = bodies[k.b]; return join(a, k.ea, b, k.eb, k.mine.map(l => place(a, l)), k.theirs.map(l => place(b, l)), k.size); });
+        if (!floating) return;
+        const { x } = bodies[floating.n];
+        this.grab(floating.n, x, add(x, [0, 0, 1], 9), [0, 0, -1]);
+        hand.leaving = { at: x, until: Infinity };
+        this.float();
+        hand.angle = floating.angle;
       },
       /* Hold body n at a point, seen from the eye. Then lead it with the line from the eye through the finger.
          The friend comes after the last tile. */
