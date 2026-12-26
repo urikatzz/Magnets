@@ -13,9 +13,9 @@
      heart    the parts, smaller again: full thickness here lets tiles lie on each other and still fold up */
 window.magnetPhysics = (() => {
   const STEP = 1 / 240, PASSES = 14, GRAVITY = 20;
-  const MAGNET = { strength: 25, reach: .22, friction: 1.6 };  // force of one magnet, distance it lets go, hinge drag
+  const MAGNET = { strength: 60, reach: 0.26, friction: 1.6 };  // force of one magnet, distance it lets go, hinge drag
   /* Loose tiles only feel each other up close. A tile in the hand reaches further, so it is easy to aim. */
-  const PULL = { near: .5, held: 1.1, strength: 24, stiffness: 7, click: .17, again: .4, every: 8 };
+  const PULL = { near: 0.8, held: 1.7, strength: 55, stiffness: 7, click: 0.2, again: .4, every: 8 };
   const AIM = { beside: 1, depth: 7, keep: .25 };              // how a held tile finds the right distance from the eye, and how much better another aim must be
   const FOLDED = .77;                                          // tiles closer together than about 40 degrees do not join
   const HAND = { strength: 170, carry: 900, stiffness: 8, calm: 6 };  // pulls a tile off without tearing the build, then carries it firmly
@@ -25,16 +25,16 @@ window.magnetPhysics = (() => {
   /* A tile passing by does not catch on everything: edges only reach for it once the hand slows down. */
   const PASSING = { slow: 1.2, fast: 3.2 };
   /* After a click the hand goes soft, so the tile stays put until the finger really moves away from it. */
-  const STUCK = { strength: 30, leave: .9 };
+  const STUCK = { strength: 30, leave: 1.1 };
   /* A tile that was just pulled off is left alone until the hand has gone this far, or waited this long. */
-  const LEAVING = { far: 1.3, time: 1.5 };
+  const LEAVING = { far: 1.8, time: 1.5 };
   /* A gap that a held tile fits turns the tile and draws it in, while the finger is this close to its middle. */
-  const GAP = { beside: .9, strength: 70, joins: .3, moves: .5, corner: .15, seen: 2.6, hand: 30 };
+  const GAP = { beside: 1.25, strength: 138, joins: .3, moves: .5, corner: .15, seen: 2.6, hand: 30 };
   /* A click soaks up the speed of the tile, and holds extra hard for a moment. */
   const CLICK = { keeps: .25, grip: 3, time: .35 };
   /* While a tile is in the hand, a big build is steadied as if by the other hand: it hardly moves,
      its other magnets hold tighter, and the held tile comes off easier. */
-  const STEADY = { most: 14, grip: .35, rest: 4, mass: 1.7 };
+  const STEADY = { most: 14, grip: .13, rest: 4, mass: 1.7 };
   const AIR = { slide: .15, turn: .5 };
   const THIN = .025, THICK = .065, SKIN = .055;                // half the thickness of a tile's core, its heart, and its full size on the floor
   const FLOOR = { half: 23, top: -SKIN, lawn: -.42 };
@@ -498,7 +498,7 @@ window.magnetPhysics = (() => {
       },
       lead(from, way) { if (hand) hand.finger = { from, way }; wake(); },
       release() { hand?.a.b.setAngularDamping(AIR.turn); slip(false); hand = null; pulls = []; steady(); wake(); },
-      poke(n, point, way, speed = 14) {
+      poke(n, point, way, speed = 22) {
         const i = bodies[n];
         i.b.applyImpulseAtPoint(xyz(add([0, 0, 0], way, speed * i.mass)), xyz(point), true); wake();
       },
