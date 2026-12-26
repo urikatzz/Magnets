@@ -766,6 +766,13 @@ const mid=(a,b)=>v3.mul(v3.add(a,b),.5),normal=p=>v3.x(p.m[1],p.m[2]);
 const middle=p=>{const q=solid(p.t);return at3(p.m,[q.reduce((s,v)=>s+v[0],0)/q.length,q.reduce((s,v)=>s+v[1],0)/q.length])};
 /* Every edge once, with the tiles that share it. */
 const rims=ps=>{const out=[];ps.forEach((p,i)=>edges3(p).forEach(([a,b],e)=>{if(v3.len(v3.sub(a,b))<.9)return;const o=out.find(r=>near(r.a,a)&&near(r.b,b)||near(r.a,b)&&near(r.b,a));o?o.by.push([i,e]):out.push({a,b,by:[[i,e]]})}));return out};
+/* The tiles along an edge: which stretch of it each one covers, and which way the tile lies from there. */
+function along(rim,ps){const u=v3.unit(v3.sub(rim.b,rim.a)),out=[],at=v=>v3.dot(v3.sub(v,rim.a),u),off=v=>v3.len(v3.add(v3.sub(v,rim.a),u,-at(v)));
+  for(const p of ps)for(const [a,b] of edges3(p)){if(off(a)>.09||off(b)>.09)continue;const w=v3.sub(middle(p),a);out.push({from:Math.min(at(a),at(b)),to:Math.max(at(a),at(b)),way:v3.unit(v3.add(w,u,-v3.dot(w,u)))})}
+  return out}
+/* The second tile on an edge may lean any way. More can only join at right angles to all of them, so they never fan out. */
+const RIGHT=.1;
+const fitsEdge=(way,from,to,there)=>{const by=there.filter(t=>Math.min(to,t.to)-Math.max(from,t.from)>.3);return by.length<2||by.every(t=>{const c=v3.dot(way,t.way);return Math.abs(c)<RIGHT||c<RIGHT*RIGHT/2-1})};
 /* Shrink a tile a little, so tiles that only touch along an edge do not count as overlapping. */
 const SHR=Object.fromEntries(KEYS.map(k=>[k,parts3(k).map(q=>inset(q,.13))]));
 function stab(p,q){const n=normal(q);for(const A of SHR[p.t])for(const [a,b] of edges(A)){const s=at3(p.m,a),e=at3(p.m,b),d=v3.dot(v3.sub(s,q.m[0]),n),f=v3.dot(v3.sub(e,q.m[0]),n);if(d*f>=0)continue;
@@ -780,7 +787,7 @@ function options(k,rim,ps){const {a,b}=rim,L=v3.len(v3.sub(b,a)),u=v3.unit(v3.su
   for(const p of ps)for(const v of solid(p.t)){const w=at3(p.m,v);if(!pts.some(q=>near(q,w)))pts.push(w)}
   const hosts=rim.by.map(([i])=>ps[i]).filter(Boolean),perp=v=>{const w=v3.add(v,u,-v3.dot(v,u));return v3.len(w)<.05?null:v3.unit(w)};
   const e1=perp(Math.abs(u[1])>.9?[1,0,0]:UP),e2=v3.x(u,e1),ang=w=>Math.atan2(v3.dot(w,e2),v3.dot(w,e1)),dir=f=>v3.add(v3.mul(e1,Math.cos(f)),e2,Math.sin(f));
-  const base=[],level=Math.abs(u[1])<.1,floor=a[1]<.1&&b[1]<.1,c=v3.mul(ps.reduce((s,p)=>v3.add(s,middle(p)),[0,0,0]),1/ps.length),inn=perp(v3.sub(c,mid(a,b)));
+  const there=along(rim,ps),base=[],level=Math.abs(u[1])<.1,floor=a[1]<.1&&b[1]<.1,c=v3.mul(ps.reduce((s,p)=>v3.add(s,middle(p)),[0,0,0]),1/ps.length),inn=perp(v3.sub(c,mid(a,b)));
   const inward=level&&inn?v3.unit([inn[0],0,inn[2]].map(v=>v||0)):null,flatHost=hosts.some(h=>Math.abs(normal(h)[1])>.9);
   for(const h of hosts){const w=perp(v3.sub(middle(h),mid(a,b)));if(w)for(const t of [180,90,-90,135,-135,60,-60,120,-120,45,-45])base.push(ang(w)+t*R)}
   if(level){base.push(ang(e1))}
@@ -792,7 +799,7 @@ function options(k,rim,ps){const {a,b}=rim,L=v3.len(v3.sub(b,a)),u=v3.unit(v3.su
       for(const V of pts){const rel=v3.sub(V,s),ax=v3.dot(rel,u),w=v3.add(rel,u,-ax),rad=v3.len(w);if(rad<.3)continue;
         for(const v of solid(k)){const vx=(v[0]-pa[0])*ex+(v[1]-pa[1])*ey,vr=(v[0]-pa[0])*nx+(v[1]-pa[1])*ny;if(vr>.3&&Math.abs(vx-ax)<.06&&Math.abs(vr-rad)<.06)fs.unshift([ang(w),1])}}
       const done=[];for(const [f] of fs){if(done.some(g=>Math.abs(norm((g-f)/R))<2))continue;done.push(f);
-        const w=dir(f),X=v3.add(v3.mul(u,ex),w,nx),Y=v3.add(v3.mul(u,ey),w,ny),P=v3.add(v3.add(s,X,-pa[0]),Y,-pa[1]),p={t:k,m:[P,X,Y]},vs=solid(k).map(v=>at3(p.m,v));
+        const w=dir(f);if(!fitsEdge(w,off,off+l,there))continue;const X=v3.add(v3.mul(u,ex),w,nx),Y=v3.add(v3.mul(u,ey),w,ny),P=v3.add(v3.add(s,X,-pa[0]),Y,-pa[1]),p={t:k,m:[P,X,Y]},vs=solid(k).map(v=>at3(p.m,v));
         if(vs.some(v=>v[1]<-.06)||ps.some(q=>overlap3(p,q)))continue;
         const key=vs.map(v=>v.map(z=>Math.round(z*8)).join()).sort().join('|'),hit=vs.filter(v=>pts.some(q=>near(q,v))).length-(same?2:1);
         let sc=hit*10+(same?4:0)+(off&&!same&&Math.abs(off-(L-l)/2)<.01?.3:0);
@@ -808,7 +815,7 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
   const HEX={red:'#d81c2b',orange:'#f56a12',yellow:'#efb400',green:'#12984a',blue:'#1168c8',purple:'#5a25b0'},cv=$('cv');
   /* Three.js, the render passes from Tanks of Empires, and its photographed summer sky. */
   let fx,mod;const tag=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error(src));document.head.append(s)});
-  const lib=()=>ready??=(async()=>{const A='three/addons/',[T3,a,b,c,d,e]=await Promise.all([import('three'),import(A+'postprocessing/Pass.js'),import(A+'postprocessing/RenderPass.js'),import(A+'postprocessing/UnrealBloomPass.js'),import(A+'postprocessing/EffectComposer.js'),import(A+'loaders/HDRLoader.js'),tag('render/sunny.js'),tag('render/sky.js').catch(()=>{})]);
+  const lib=()=>ready??=(async()=>{const A='three/addons/',[T3,a,b,c,d,e]=await Promise.all([import('three'),import(A+'postprocessing/Pass.js'),import(A+'postprocessing/RenderPass.js'),import(A+'postprocessing/UnrealBloomPass.js'),import(A+'postprocessing/EffectComposer.js'),import(A+'loaders/HDRLoader.js'),tag('render/sunny.js'),tag('render/sky.js').catch(()=>{}),tag('render/rings.js?v=1')]);
     G=T3;mod={...d,...e};fx=window.sunnyPasses(T3,{...a,...b,...c})})().catch(e=>{ready=null;throw e});
   /* Load a tile picture as a texture. If the page may not hand it to WebGL, use the copy packed in tiles/all.js. */
   let packed;const pack=()=>packed??=new Promise(ok=>{const s=document.createElement('script');s.src='tiles/all.js';s.onload=()=>ok(window.TILE_PICS||{});s.onerror=()=>ok({});document.head.append(s)});
@@ -829,7 +836,7 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
       void main(){`).replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>
       vec3 glass=through();reflectedLight.directDiffuse*=glass;reflectedLight.directSpecular*=glass;irradiance*=mix(vec3(1.),glass,.35);`)};return m};
   function init(){if(ren)return;ren=new G.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});ren.shadowMap.enabled=true;ren.shadowMap.type=G.PCFShadowMap;ren.shadowMap.autoUpdate=false;ren.toneMapping=G.ACESFilmicToneMapping;ren.toneMappingExposure=.98;
-    scene=new G.Scene();camera=new G.PerspectiveCamera(38,1,1.4,260);world=new G.Group();marks=new G.Group();ghostG=new G.Group();scene.add(world,marks,ghostG);
+    scene=new G.Scene();camera=new G.PerspectiveCamera(38,1,1.4,260);world=new G.Group();marks=new G.Group();ghostG=new G.Group();scene.add(world,marks,ghostG);rings=window.turnRings(G,scene,p=>spot(p));
     const D=fx.DAY,dir=new G.Vector3(...D.sunDir).normalize();sun=new G.DirectionalLight(D.sun,D.sunPower);sun.position.copy(dir).multiplyScalar(40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;sun.shadow.radius=2.2;sun.shadow.intensity=.5;Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:80});
     scene.add(sun,new G.HemisphereLight(D.sky,D.bounce,D.fill));
     if(window.SKY_HDR){const raw=Uint8Array.from(atob(window.SKY_HDR),c=>c.charCodeAt(0)),d=new mod.HDRLoader().parse(raw.buffer),t=new G.DataTexture(d.data,d.width,d.height,G.RGBAFormat,d.type);t.colorSpace=G.LinearSRGBColorSpace;t.minFilter=t.magFilter=G.LinearFilter;t.flipY=true;t.mapping=G.EquirectangularReflectionMapping;t.needsUpdate=true;
@@ -887,7 +894,7 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
     if(now){const g=mesh(now);world.add(g);g.add(rimLine(now,'#ffffff'));pulse=g.userData.me}else pulse=null;
     for(const d of dots){const m=new G.Mesh(dotG??=new G.SphereGeometry(1,18,14),d.open?dotM??=new G.MeshBasicMaterial({color:new G.Color('#ffc814').multiplyScalar(2.2)}):dotN??=new G.MeshBasicMaterial({color:new G.Color('#ffffff').multiplyScalar(1.05)}));m.scale.setScalar(d.open?.17:.1);m.position.set(...d.at);m.userData.rim=d.rim;marks.add(m)}
     ask()}
-  let seated=null,dotG,dotM,dotN,pulse=null,bounce=null,bt=0,hov=null;
+  let rings=null,seated=null,dotG,dotM,dotN,pulse=null,bounce=null,bt=0,hov=null;
   function place3(){const {a,e,d}=view;camera.position.set(view.x+d*Math.cos(e)*Math.sin(a),view.y+d*Math.sin(e),view.z+d*Math.cos(e)*Math.cos(a));camera.lookAt(view.x,view.y,view.z)}
   function paint(){sortTiles();if(dirty){dirty=false;ren.shadowMap.needsUpdate=true;castTint()}pass.fade.value=view.d+3;composer.render()}
   /* A device that cannot keep up gets the lighter picture: fewer pixels, no contact shadows, no glow. */
@@ -919,7 +926,7 @@ const D3=(()=>{let G,ren,scene,camera,world,marks,ghostG,floorM,ready,busy=0,spi
     camera.aspect=was;camera.updateProjectionMatrix()}
   const ray=(x,y)=>{const r=cv.getBoundingClientRect(),q=new G.Raycaster();q.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},camera);return q};
   const spot=(p)=>{const r=cv.getBoundingClientRect(),v=new G.Vector3(...p).project(camera);return[(v.x+1)/2*r.width+r.left,(1-v.y)/2*r.height+r.top]};
-  return{view,lib,ask,script:tag,
+  return{view,lib,ask,script:tag,get rings(){return rings},
     start(cb){lib().then(()=>{init();size();cb()}).catch(e=>{console.error(e);$('tip').textContent='3D could not start here. Check the connection and try again, or build flat.'})},
     show,size,quality,get level(){return level},get on(){return!!ren},
     fit(reset){if(!ren)return;const ps=S.view==='free3'?S.free3:find(S.id)?.ps||[];if(reset){const b=find(S.id);view.a=b?.a??.62;view.e=b?.e??.36;view.ta=null}size();const f=S.view==='free3'?S.friend?1:0:find(S.id)?.friend||0;seated=f?seat(ps,f):null;aim(ps,camera.aspect);ask()},
@@ -952,18 +959,25 @@ function built(){
 /* ---------- 3D: physics. The build itself is never changed, so stopping puts every tile back. ---------- */
 const Physics=(()=>{
   const ENGINE='https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs';
-  let engine=null,sim=null,held=null,tiles=[],starting=0,clicked=0;
+  let engine=null,sim=null,held=null,tiles=[],starting=0,clicked=0,ring=null;
   /* The engine is big, so it is only fetched the first time someone wants it. */
   /* Raise ?v= whenever magnets.js changes, so a browser never pairs this page with an old copy of it. */
-  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=5')])
+  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=6')])
     .then(([R])=>R).catch(e=>{engine=null;throw e});
   const piece=p=>({m:p.m,outline:solid(p.t),parts:parts3(p.t),core:SHR[p.t],heart:parts3(p.t).map(q=>inset(q,.35))});
   const body=what=>what==='friend'?tiles.length:what;
   function step(seconds){
     const{dropped,joined}=sim.advance(seconds),now=performance.now();
     if((dropped||joined)&&now-clicked>70){clicked=now;joined?sClick():sPlop()}
-    D3.place(sim.tiles(),sim.friend());
+    D3.place(sim.tiles(),sim.friend());showRings();
     return !sim.resting}
+  const HINT={play:'Drag tiles apart, or together until they click. Tap to knock. Press Physics to rebuild.',turn:'Drag a ring to turn it, or drag the tile to move it. Tap the floor to drop it.'};
+  /* A tile that floats gets rings around it, just outside its corners. */
+  function showRings(){
+    const f=sim?.floating;
+    D3.rings.show(f?{at:f.at,axes:f.axes,size:reach(tiles[f.n])+.35}:null);
+    const hint=f?HINT.turn:HINT.play;if(sim&&$('tip').textContent!==hint)$('tip').textContent=hint}
+  const reach=p=>{const c=middle(p);return Math.max(...solid(p.t).map(v=>v3.len(v3.sub(at3(p.m,v),c))))};
   async function start(){
     if(sim||!D3.on||!built().ps.length)return;
     const turn=++starting;$('tip').textContent='Getting the physics ready...';
@@ -974,23 +988,38 @@ const Physics=(()=>{
     }catch(e){console.error(e);if(turn===starting)$('tip').textContent='Physics could not start here. Check the connection and try again.'}}
   function stop(){
     starting++;if(!sim)return false;
-    D3.move(null);sim.free();sim=held=null;return true}
+    D3.move(null);sim.free();sim=held=ring=null;D3.rings.show(null);return true}
   /* The button: let go, or put everything back. */
   const toggle=()=>{if(!stop())return start();sPlop();tray();draw()};
-  return{toggle,stop,get on(){return!!sim},
-    grab(x,y){const t=sim&&D3.touch(x,y);if(!t)return false;held=t;sim.grab(body(t.what),t.at,t.from,t.way);D3.ask();return true},
-    lead(x,y){if(!held)return;const{from,way}=D3.look(x,y);sim.lead(from,way);D3.ask()},
-    drop(tapped){if(!held)return;sim.release();if(tapped)sim.poke(body(held.what),held.at,held.way);held=null;D3.ask()}}})();
+  return{toggle,stop,hint:HINT.play,get on(){return!!sim},
+    grab(x,y){
+      if(!sim)return false;
+      const t=D3.touch(x,y);ring=D3.rings.grab(x,y,!!t&&body(t.what)===sim.floating?.n);
+      if(ring){D3.ask();return true}
+      if(!t)return false;
+      held=t;sim.grab(body(t.what),t.at,t.from,t.way);D3.ask();return true},
+    lead(x,y){
+      if(ring)sim.turn(ring.axis,D3.rings.drag(ring,x,y));
+      else if(held){const{from,way}=D3.look(x,y);sim.lead(from,way)}
+      D3.ask()},
+    /* A loose tile stays where it is let go, to be turned. Anything else drops, or is knocked by a tap. */
+    drop(tapped){
+      if(ring){ring=null;D3.rings.drop();sim.turned()}
+      else if(held){if(!sim.float()){sim.release();if(tapped)sim.poke(body(held.what),held.at,held.way)}held=null}
+      D3.ask()},
+    /* A tap next to everything drops the floating tile. */
+    away(){if(sim?.floating){sim.release();sPlop();D3.ask()}}}})();
 
 /* ---------- 3D: playing ---------- */
 function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==='friend'?S.friend:b.dataset.m==='physics'?Physics.on:b.dataset.m===S.mode&&!Physics.on));
   if(!D3.on){$('tip').textContent='Getting the 3D tiles ready...';return D3.start(()=>{D3.fit();if(is3())draw3()})}
   let tip='';
-  if(Physics.on){const{ps,friend}=built();D3.show(ps,{friend});tip='Drag tiles apart, or together until they click. Tap to knock. Press Physics to rebuild.'}
+  if(Physics.on){const{ps,friend}=built();D3.show(ps,{friend});tip=Physics.hint}
   else if(v==='free3'){const ps=S.free3,c=S.arm&&pick(S.arm);if(S.arm&&!c)S.arm=null;
-    const dots=S.mode==='add'&&S.arm?rims(ps).map(r=>({rim:r,at:mid(r.a,r.b),open:r.by.length<2})):[];
+    /* Yellow where an edge is free, small and white where one more tile fits at a right angle. No dot where nothing fits. */
+    const dots=S.mode==='add'&&S.arm?rims(ps).map(r=>({rim:r,at:mid(r.a,r.b),open:along(r,ps).length<2})).filter(d=>d.open||options(S.arm,d.rim,ps).length):[];
     D3.show(ps,{sel:S.sel,dots,pop:popI,friend:S.friend?1:0});
-    tip=S.mode==='remove'?(ps.length?'Tap a tile to take it away.':'The floor is empty.'):!ps.length?'Tap a tile below to start.':S.arm?'Tap a yellow dot to add it there.':ps[S.sel]?'Fold it, turn it, or pick a new color.':'Pick a tile, or tap one here to change it.'}
+    tip=S.mode==='remove'?(ps.length?'Tap a tile to take it away.':'The floor is empty.'):!ps.length?'Tap a tile below to start.':S.arm?(dots.some(d=>d.open)?'Tap a yellow dot to add it there.':dots.length?'Tap a white dot to add it there.':'No room on this build. Tap the floor to start a new part.'):ps[S.sel]?'Fold it, turn it, or pick a new color.':'Pick a tile, or tap one here to change it.'}
   else if(v==='guide3'){const c=left()[S.arm]?.[0];D3.show(S.slots.filter((_,i)=>S.fill[i]),{ghosts:S.slots.map((p,i)=>({p,i,on:p.t===S.arm&&p.c===c})).filter(g=>!S.fill[g.i]),pop:popI>=0?S.slots.filter((_,i)=>S.fill[i]).indexOf(S.slots[popI]):-1,friend:S.fill.every(Boolean)?find(S.id).friend||0:0});
     if(!S.fill.some(Boolean))tip='Tap the shape that lights up. Drag to look around.'}
   else if(v==='steps3'){const ps=find(S.id).ps,n=S.step;D3.show(ps.slice(0,n),{now:ps[n],friend:ps[n]?0:find(S.id).friend||0});if(ps[n])D3.turnTo(ps[n]);if(!n)tip='Drag to look around it.'}
@@ -1018,7 +1047,7 @@ function hover3(t,c,x,y){if(!D3.on)return false;if(S.view==='guide3'){const i=D3
   const r=D3.dotAt(x,y,46);if(r!==hv?.rim)hv=r?{rim:r,o:options(t,r,S.free3)[0]}:null;D3.ghost(hv?.o?{...hv.o.p,c}:null);return!!hv?.o}
 function drop3(t,c,x,y){hv=null;if(S.view==='guide3'){const i=D3.ghostAt(x,y,t);return i>=0?fillSlot(i,c):sPlop()}
   S.arm=t;const r=D3.dotAt(x,y,46);if(r)return addRim(t,r);const f=D3.floorAt(x,y);if(f)addFloor(t,...f)}
-function tap3(x,y){if(!D3.on||Physics.on)return;
+function tap3(x,y){if(!D3.on)return;if(Physics.on)return Physics.away();
   if(S.view==='guide3'){const i=D3.ghostAt(x,y,S.arm);if(i>=0)return fillSlot(i,left()[S.arm][0]);const j=D3.ghostAt(x,y);if(j>=0){S.arm=S.slots[j].t;sTurn();tray();draw3()}return}
   if(S.view!=='free3')return;
   if(S.mode==='remove'){const i=D3.tileAt(x,y);if(i>=0){S.sel=i;drop1()}return}
