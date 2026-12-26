@@ -16,11 +16,18 @@ window.magnetPhysics = (() => {
   const MAGNET = { strength: 25, reach: .22, friction: 1.6 };  // force of one magnet, distance it lets go, hinge drag
   /* Loose tiles only feel each other up close. A tile in the hand reaches further, so it is easy to aim. */
   const PULL = { near: .5, held: 1.1, strength: 24, stiffness: 7, click: .17, again: .4, every: 8 };
-  const AIM = { beside: 1, depth: 7, ease: .25 };              // how a held tile finds the right distance from the eye
+  const AIM = { beside: 1, depth: 7, keep: .25 };              // how a held tile finds the right distance from the eye, and how much better another aim must be
   const FOLDED = .77;                                          // tiles closer together than about 40 degrees do not join
-  const HAND = { strength: 170, carry: 80, stiffness: 5, calm: 4 };  // pulls a tile off, carries it more gently, and stops the swinging
+  const HAND = { strength: 170, carry: 900, stiffness: 8, calm: 6 };  // pulls a tile off without tearing the build, then carries it firmly
+  /* A held tile keeps its angle, as in a firm grip. Edges close by may still turn it, so the grip eases near them.
+     Fingers shake and arrive in jumps, so the hand glides after them (times in seconds), and moves nearer or further at a limited speed. */
+  const WRIST = { stiffness: 6, firm: 60, near: 14, glide: .035, deepen: .16, reach: 9 };
+  /* A tile passing by does not catch on everything: edges only reach for it once the hand slows down. */
+  const PASSING = { slow: 1.2, fast: 3.2 };
   /* After a click the hand goes soft, so the tile stays put until the finger really moves away from it. */
   const STUCK = { strength: 30, leave: .9 };
+  /* A tile that was just pulled off is left alone until the hand has gone this far, or waited this long. */
+  const LEAVING = { far: 1.3, time: 1.5 };
   /* A gap that a held tile fits turns the tile and draws it in, while the finger is this close to its middle. */
   const GAP = { beside: .9, strength: 70, joins: .3, moves: .5, corner: .15, seen: 2.6, hand: 30 };
   /* A click soaks up the speed of the tile, and holds extra hard for a moment. */
@@ -139,7 +146,7 @@ window.magnetPhysics = (() => {
     const w = 2 * Math.PI * hertz, a = 2 + STEP * w, b = STEP * w * a, c = 1 / (1 + b);
     return { rate: w / a, mass: b * c, fade: c };
   }
-  const STIFF = spring(60), GRIP = spring(HAND.stiffness), DRAW = spring(PULL.stiffness);
+  const STIFF = spring(60), GRIP = spring(HAND.stiffness), DRAW = spring(PULL.stiffness), TWIST = spring(WRIST.stiffness);
 
   function create(RAPIER, tiles, friend) {
     const world = new RAPIER.World(xyz([0, 0, 0]));
@@ -268,7 +275,7 @@ window.magnetPhysics = (() => {
     }
     /* The best gap for the held tile: two edges that meet in a corner of its shape, close to where the finger points. */
     function gapFor(held, own, crowded) {
-      const { from, way } = hand, beside = p => { const d = sub(p, from); return length(add(d, way, -dot(d, way))); };
+      const { from } = hand, aimed = sub(sub(hand.spot, hand.arm), from), way = add([0, 0, 0], aimed, 1 / length(aimed)), beside = p => { const d = sub(p, from); return length(add(d, way, -dot(d, way))); };
       const rims = [];
       for (const i of bodies) if (i.edges && !own.has(i)) for (const e of i.now) if (beside(add(e.from, sub(e.to, e.from), .5)) < GAP.seen) rims.push({ i, e });
       let best = null;
@@ -281,9 +288,11 @@ window.magnetPhysics = (() => {
           if (off > GAP.beside || middle[1] < -.1) continue;
           const into = (at, d, l) => { const m = sub(middle, at), k = add(m, d, -dot(m, d) / l / l); return add([0, 0, 0], k, 1 / length(k)); };
           if (crowded(f.e, into(v, a, la)) || crowded(g.e, into(w, b, lb))) continue;
-          const N = cross(a, b), tilt = Math.abs(dot(N, column(held.M, 2))) / length(N), deep = dot(sub(middle, from), way);
-          const score = off + Math.abs(deep - hand.depth) * .1 + (1 - tilt) * .2;
-          if (!(best?.score <= score)) best = { score, deep, middle, spots: [[f.i, c.at, v], [f.i, first, p], [g.i, second, q]] };
+          /* A square fits the same gap in eight ways: take the one that needs the least turning. */
+          const spots = [[f.i, c.at, v], [f.i, first, p], [g.i, second, q]];
+          const turning = spots.reduce((sum, [, mine, to]) => sum + length(sub(mul(held.M, mine), sub(to, middle))), 0) / 3;
+          const deep = dot(sub(middle, from), way), score = off + Math.abs(deep - hand.depth) * .1 + turning * .15;
+          if (!(best?.score <= score)) best = { score, deep, middle, spots };
         }
       } });
       return best;
@@ -298,32 +307,38 @@ window.magnetPhysics = (() => {
       /* No room where another tile already lies the same way. */
       const crowded = (e, inside) => dot(e.inside, inside) > FOLDED || !!mates.get(e)?.some(m => dot(m, inside) > FOLDED);
       let aim = null;
+      const catching = hand?.leaving ? 0 : hand ? 1 - Math.min(1, Math.max(0, (hand.speed - PASSING.slow) / (PASSING.fast - PASSING.slow))) : 1;
       shapes.forEach((a, n) => { for (const b of shapes.slice(0, n)) {
         const held = hand && (a === hand.a || b === hand.a), reach = held ? PULL.held : PULL.near, pair = key(a, b);
         if (length(sub(a.x, b.x)) > 4.6 + (held ? AIM.depth : 0) || linked.has(pair) || parted.get(pair) > ticks) continue;
         a.now.forEach((e, ea) => b.now.forEach((f, eb) => {
           const m = meet(e, f);
           if (!m || crowded(e, f.inside) || crowded(f, e.inside)) return;
-          if (m.gap < reach) found.push({ ...m, a, ea, b, eb, e, f, pair, reach });
+          if (m.gap < reach && (!held || catching)) found.push({ ...m, a, ea, b, eb, e, f, pair, reach, ease: held ? catching : 1 });
           if (!held || !hand.way || own.has(a) && own.has(b)) return;
           const way = a === hand.a ? m.way : add([0, 0, 0], m.way, -1), deep = dot(way, hand.way), beside = length(add(way, hand.way, -deep));
-          if (beside < AIM.beside && Math.abs(deep) < AIM.depth && !(aim?.score < beside + Math.abs(deep) * .1)) aim = { deep, score: beside + Math.abs(deep) * .1 };
+          const other = a === hand.a ? b : a, side = a === hand.a ? eb : ea, same = hand.aim?.tile === other && hand.aim.edge === side, score = beside + Math.abs(deep) * .1 - (same ? AIM.keep : 0);
+          if (beside < AIM.beside && Math.abs(deep) < AIM.depth && !(aim?.score < score)) aim = { deep, score, edge: side, tile: other };
         }));
       } });
-      let gap = own && hand.way && gapFor(hand.a, hand.stuck ? new Set([hand.a]) : own, crowded);
+      let gap = own && hand.way && catching > 0 && gapFor(hand.a, hand.stuck ? new Set([hand.a]) : own, crowded);
       /* A tile that clicked onto some edge on its way lets go again when the finger points at a gap it fits. */
       if (gap && hand.stuck) {
         if (length(sub(gap.middle, hand.a.x)) < GAP.moves) gap = null;
         else {
           const mine = b => b.a === hand.a || b.b === hand.a;
           for (const b of bonds) if (mine(b)) parted.set(key(b.a, b.b), ticks + PULL.again / STEP / 2);
-          bonds = bonds.filter(b => !mine(b)); hand.stuck = false;
+          bonds = bonds.filter(b => !mine(b)); hand.stuck = hand.joined = false; hand.angle = hand.a.M;
         }
       }
       const arrived = gap && gap.spots.every(([, mine, to]) => length(sub(add(hand.a.x, mul(hand.a.M, mine)), to)) < GAP.joins);
-      if (hand) { hand.drawn = !!gap; slip(!!gap); }
-      if (gap) { hand.depth += (gap.deep - hand.depth) * AIM.ease; follow(); }
-      else if (aim) { hand.depth = Math.max(1, hand.depth + aim.deep * AIM.ease); follow(); }
+      if (hand) { hand.drawn = !!gap; slip(!!gap || !!own && own.size === 1); }  // a loose tile passes by the others
+      if (hand) {
+        hand.aim = gap ? null : aim;
+        if (gap) hand.goal = gap.deep;
+        else hand.goal = aim && !hand.stuck && catching ? Math.max(1, hand.depth + aim.deep * catching) : hand.depth;
+        hand.near = found.some(m => m.a === hand.a || m.b === hand.a);
+      }
       pulls = [];
       const busy = new Set();
       for (const m of found.sort((p, q) => p.gap - q.gap)) {
@@ -334,13 +349,13 @@ window.magnetPhysics = (() => {
           bonds.push({ ...join(m.a, m.ea, m.b, m.eb, m.mine, m.theirs, m.size), fresh: ticks + CLICK.time / STEP });
           joined++;
           if (hand && (m.a === hand.a || m.b === hand.a)) {
-            hand.stuck = true;
+            hand.stuck = true; hand.angle = hand.a.M;
             hand.a.v = add([0, 0, 0], hand.a.v, CLICK.keeps); hand.a.w = add([0, 0, 0], hand.a.w, CLICK.keeps);
           }
         }
         else for (let i = 0; i < 2; i++) {
           const h = hold(m.a, m.b, m.mine[i], 0, DRAW, m.theirs[i]);
-          h.reach = m.reach; h.most = PULL.strength * m.size / 2; pulls.push(h);
+          h.reach = m.reach; h.most = PULL.strength * m.size / 2 * m.ease; pulls.push(h);
         }
       }
       /* Drawn towards places in the room, not towards the tiles there, so the build is not pulled apart. */
@@ -349,7 +364,7 @@ window.magnetPhysics = (() => {
         h.to = to; h.most = GAP.strength; h.reach = Infinity; pulls.push(h);
       }
     }
-    /* A tile on its way into a gap slides past its new neighbours instead of ramming them. */
+    /* A loose tile in the hand slides past the others instead of ramming them. */
     let slips = null;
     function slip(on) {
       if (!!slips === on) return;
@@ -357,11 +372,46 @@ window.magnetPhysics = (() => {
       for (const c of item.solid ?? []) c.setCollisionGroups(on ? group(CORE, 0) : group(CORE, CORE | TOY));
       slips = on ? item : null;
     }
+    const attached = () => bonds.some(b => b.a === hand.a || b.b === hand.a);
     /* The hand sits on the line from the eye through the finger, and never goes under the floor. */
     function follow() {
-      const { from, way } = hand;
-      if (from[1] + way[1] * hand.depth < .1 && way[1] < 0) hand.depth = (.1 - from[1]) / way[1];
-      hand.to = add(from, way, hand.depth);
+      const k = 1 - Math.exp(-STEP / WRIST.glide), was = hand.spot;
+      hand.from = add(hand.from, sub(hand.finger.from, hand.from), k);
+      const way = add(hand.way, sub(hand.finger.way, hand.way), k);
+      hand.way = add([0, 0, 0], way, 1 / length(way));
+      const lowest = hand.way[1] < 0 ? (.1 - hand.from[1]) / hand.way[1] : Infinity;
+      const deeper = (hand.goal - hand.depth) * (1 - Math.exp(-STEP / WRIST.deepen)), most = WRIST.reach * STEP;
+      hand.depth += Math.max(-most, Math.min(most, deeper));
+      if (hand.depth > lowest) hand.depth = lowest;
+      if (hand.goal > lowest) hand.goal = lowest;
+      hand.spot = add(hand.from, hand.way, hand.depth);
+      const step = sub(hand.spot, was), aside = length(add(step, hand.way, -dot(step, hand.way))) / STEP;
+      hand.speed += (aside - hand.speed) * (1 - Math.exp(-STEP / .08));
+    }
+    /* A tile that is still attached is pulled at the point under the finger. A loose one is carried by its middle,
+       with that point kept under the finger, so the pull never twists it. */
+    function carry() {
+      const { a } = hand, loose = hand.free && a.edges;
+      if (!hand.drawn) hand.arm = mul(a.M, hand.point);
+      hand.la = loose ? [0, 0, 0] : hand.point;
+      hand.to = loose ? sub(hand.spot, hand.arm) : hand.spot;
+    }
+    /* Keep the held tile at its angle. */
+    function wrist() {
+      const { a, angle } = hand, axis = [0, 1, 2].reduce((sum, i) => add(sum, cross(column(angle, i), column(a.M, i)), .5), [0, 0, 0]);
+      const sine = length(axis), cosine = ([0, 1, 2].reduce((sum, i) => sum + dot(column(angle, i), column(a.M, i)), 0) - 1) / 2;
+      hand.off = sine > 1e-6 ? add([0, 0, 0], axis, Math.atan2(sine, cosine) / sine) : [0, 0, 0];
+      hand.J = inverse(a.I);
+      hand.twist = [0, 0, 0];
+      hand.grip = hand.drawn || !hand.free ? 0 : (hand.near || hand.stuck ? WRIST.near : WRIST.firm) * Math.max(1, a.mass ** 2);
+      if (!hand.grip) hand.angle = a.M;
+    }
+    function steer() {
+      if (!hand.grip) return;
+      const want = mul(hand.J, add(hand.a.w, hand.off, TWIST.rate));
+      const next = clamp(add(add([0, 0, 0], hand.twist, 1 - TWIST.fade), want, -TWIST.mass), hand.grip * STEP), d = sub(next, hand.twist);
+      hand.twist = next;
+      hand.a.w = add(hand.a.w, mul(hand.a.I, d));
     }
 
     function tick() {
@@ -369,7 +419,7 @@ window.magnetPhysics = (() => {
       for (const i of bodies) {
         i.x = list(i.b.translation()); i.M = turned(i.b.rotation());
         i.v = list(i.b.linvel()); i.w = list(i.b.angvel());
-        i.v[1] -= GRAVITY * STEP;
+        if (i !== hand?.a || !hand.free) i.v[1] -= GRAVITY * STEP;  // a loose tile weighs nothing in the hand
         const S = i.M.map(row => row.map((v, k) => v / i.inertia[k]));
         i.I = S.map(row => i.M.map(other => dot(row, other)));
       }
@@ -389,14 +439,22 @@ window.magnetPhysics = (() => {
       dropped += before - bonds.length;
       for (const h of pulls) { ready(h); h.strength = h.most * Math.max(0, 1 - length(h.gap) / h.reach); }
       if (hand) {
+        const joined = attached();
+        hand.free = !joined || hand.stuck;
+        follow();
+        if (hand.joined && !joined) hand.leaving = { at: hand.spot, until: ticks + LEAVING.time / STEP };
+        else if (hand.leaving && (ticks > hand.leaving.until || length(sub(hand.spot, hand.leaving.at)) > LEAVING.far)) hand.leaving = null;
+        hand.joined = joined;
+        carry();
         ready(hand);
         const deep = dot(hand.gap, hand.way);
-        if (length(add(hand.gap, hand.way, -deep)) > STUCK.leave || !bonds.some(b => b.a === hand.a || b.b === hand.a)) hand.stuck = false;
-        const free = hand.a.edges && !bonds.some(b => b.a === hand.a || b.b === hand.a);
-        hand.strength = hand.stuck ? STUCK.strength : hand.drawn ? GAP.hand : (free ? HAND.carry : HAND.strength) * Math.max(1, hand.a.mass);
+        if (length(add(hand.gap, hand.way, -deep)) > STUCK.leave || !attached()) hand.stuck = false;
+        const loose = !attached();
+        wrist();
+        hand.strength = hand.stuck ? STUCK.strength : hand.drawn ? GAP.hand : (loose && hand.a.edges ? HAND.carry : HAND.strength) * Math.max(1, hand.a.mass);
       }
       for (let n = 0; n < PASSES; n++) {
-        if (hand) solve(hand);
+        if (hand) { solve(hand); steer(); }
         pulls.forEach(solve);
         for (const bond of bonds) { rub(bond); solve(bond.ends[0]); solve(bond.ends[1]); }
       }
@@ -434,10 +492,11 @@ window.magnetPhysics = (() => {
          The friend comes after the last tile. */
       grab(n, point, from, way) {
         hand = hold(bodies[n], null, point, HAND.strength * Math.max(1, bodies[n].mass), GRIP);
-        Object.assign(hand, { from, way, depth: dot(sub(point, from), way) });
+        const depth = dot(sub(point, from), way);
+        Object.assign(hand, { from, way, depth, goal: depth, finger: { from, way }, spot: point, point: hand.la, arm: sub(point, bodies[n].x), speed: 0, angle: bodies[n].M, twist: [0, 0, 0] });
         hand.a.b.setAngularDamping(HAND.calm); steady(); wake();
       },
-      lead(from, way) { if (hand) { Object.assign(hand, { from, way }); follow(); } wake(); },
+      lead(from, way) { if (hand) hand.finger = { from, way }; wake(); },
       release() { hand?.a.b.setAngularDamping(AIR.turn); slip(false); hand = null; pulls = []; steady(); wake(); },
       poke(n, point, way, speed = 14) {
         const i = bodies[n];
