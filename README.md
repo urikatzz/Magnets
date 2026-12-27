@@ -20,6 +20,7 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `render/sunny.js`: contact shadows, haze, glow and film colors
 - `render/sky.js`: the sky that lights the scene
 - `render/handles.js`: the arrows and rings that move and turn a floating tile
+- `render/trees.js`: the trees and bushes around the floor
 - `toys/models.js`: how the 72 little toys look, all made from round shapes
 - `toys/ground.js`: maps of where there is room to walk on every storey, and to jump between them
 - `toys/troupe.js`: what the animals do and say
