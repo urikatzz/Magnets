@@ -81,6 +81,15 @@ window.toyTroupe = (() => {
       }
       return fresh;
     }
+    /* Some of them go home. Whoever was talking with them stops. */
+    remove(toys) {
+      const gone = new Set(toys);
+      this.toys = this.toys.filter(t => !gone.has(t));
+      this.chats = this.chats.filter(c => !gone.has(c.a) && !gone.has(c.b));
+      for (const t of this.toys) if (gone.has(t.look)) { t.look = null; t.wait = 0; }
+      /* What they were still about to say or do is off. */
+      for (const t of toys) t.held = true;
+    }
     #level(a, b) { return Math.abs(a.level - b.level) < 1; }
     #freeSpot(storey, inside) { for (let k = 0; k < 14; k++) { const p = inside === null ? storey.any(this.pick) : storey.place(this.pick, { inside }); if (p && this.#vacant(p, storey.y)) return p; } return null; }
     #vacant(p, y, but) { return this.toys.every(t => t === but || t.held || Math.abs(t.level - y) > 1 || far(t.spot, p) > APART); }

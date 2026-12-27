@@ -15,7 +15,7 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `index.html`: the whole game (page, styles, tile shapes, builds, snapping, 3D scene)
 - `ui/`: the title, magnet icon and castle artwork for wide and narrow screens
 - `tiles/`: one picture per shape and color, the floor and the grass. `all.js` holds copies of the same pictures, used when the browser will not hand the files to WebGL
-- `builds/videos.js`: 16 ready 3D builds copied from building videos, such as the Christmas tree and the car garage, and the Royal Castle
+- `builds/videos.js`: 16 ready 3D builds copied from building videos, such as the Christmas tree and the car garage, and three big ones of our own: the Royal Castle, the Pirate Ship and the Rocket Launch
 - `thumbs/`: pictures of the ready 3D builds
 - `render/sunny.js`: contact shadows, haze, glow and film colors
 - `render/sky.js`: the sky that lights the scene
@@ -33,9 +33,13 @@ Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see which shap
 
 "Play it here" and "Build it for real" follow the same order, from the ground up: always the lowest tile that stands on the floor or joins what is already built. "Play it here" shows one glowing shape at a time, and only that tile can be placed.
 
+## Changing a build
+
+"Add or remove tiles" opens a copy of a build in the 3D or flat builder. It is on the page of every build, and also at the end of "Play it here" and "Build it for real". Step back undoes one change at a time: a tile that was added, removed, turned, folded or painted, the unicorn, or Clear all. The last step brings back what was on the floor before the build was opened.
+
 ## Toys
 
-The Toys button on every 3D screen lets 20 of the 72 little animals and other toys out, a different group each time. The + button beside it adds seven more, up to 48. They start on every level of the build: on the floor, inside, on each storey and on the roof. They walk, hop, chat, go in and out wherever there is an opening wide enough, and jump from one storey to another where nothing is in the way. They never walk or jump through a tile. When tiles move, are added or taken away, the map of every storey is made again a few times a second, so a wall that is pulled off becomes a door, and a toy that loses its floor falls.
+The Toys button on every 3D screen lets 20 of the 72 little animals and other toys out, a different group each time. The + button beside it adds ten more, up to 100 (once all kinds are out, their twins come), and the − button sends the last ones home. They start on every level of the build: on the floor, inside, on each storey and on the roof. They walk, hop, chat, go in and out wherever there is an opening wide enough, and jump from one storey to another where nothing is in the way. They never walk or jump through a tile. When tiles move, are added or taken away, the map of every storey is made again a few times a second, so a wall that is pulled off becomes a door, and a toy that loses its floor falls.
 
 Tap a toy to make it jump and talk. Drag it and it is held just like the unicorn: by the point you touch, at the distance it had, and it bumps into tiles, the floor and other toys. With Physics on it can push tiles over; with Physics off the tiles stand like rocks. For that the toys borrow a physics world of their own while one is in the hand or falling. Let go slowly and it lands on its feet, let go in a swing and it flies on. A toy that is hit, or that falls, tumbles and gets up again. Toys that walk do not push tiles. They only live on the screen: they are not saved with a build, and Step back moves tiles, not toys.
 
@@ -43,7 +47,7 @@ Tap a toy to make it jump and talk. Drag it and it is held just like the unicorn
 
 In the 3D builder, the second tile on an edge can lean any way. More tiles can join that edge only at right angles, so they never fan out. A yellow dot is a free edge; a small white dot has room for one more tile.
 
-The Physics button on every 3D screen lets go of the build. Joined edges hold like magnets: they swing like a hinge, and let go when pulled too hard. Free edges that come close pull at each other and click together. Drag a tile to pull it off or to join it to another, tap one to knock it. A loose tile floats where it is let go, with arrows to move it and rings to turn it. They point along the room (Global) or along the tile (Local); tap the floor to drop it. Step back undoes one move at a time. Press Physics again to turn it off: whatever is still in the air falls first, then everything stays where it is. In the 3D builder that becomes the build, and Undo can still go back; on the other screens the build is whole again once you go to another step or screen. The physics engine (about 1.2 MB) is only downloaded the first time the button is pressed.
+The Physics button on every 3D screen lets go of the build. Joined edges hold like magnets: they swing like a hinge, and let go when pulled too hard. Free edges that come close pull at each other and click together. Drag a tile to pull it off or to join it to another, tap one to knock it. A loose tile floats where it is let go, with arrows to move it and rings to turn it. They point along the room (Global) or along the tile (Local); tap the floor to drop it. Step back undoes one move at a time. Press Physics again to turn it off: whatever is still in the air falls first, then everything stays where it is. In the 3D builder that becomes the build, and Step back can still go back; on the other screens the build is whole again once you go to another step or screen. The physics engine (about 1.2 MB) is only downloaded the first time the button is pressed.
 
 To stay smooth on phones, a tile that lies still falls asleep: it costs nothing until something that moves comes near, a joint of it is pulled, or a magnet lets go. A device that still cannot keep up works out the magnets in fewer passes.
 

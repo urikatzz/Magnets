@@ -1,4 +1,4 @@
-/* 3D builds made after building videos, and a castle of our own, tile by tile in the order you would build them.
+/* 3D builds made after building videos, and a few big ones of our own (castle, ship, launch), tile by tile in the order you would build them.
    Where a video uses a tile that is not in the box (long right triangles, mini triangles), the nearest tiles that fit stand in.
    Sizes: a square is 2 wide, y is up, z points to the front. */
 window.videoBuilds = ({ thru, v3 }) => {
@@ -202,9 +202,38 @@ window.videoBuilds = ({ thru, v3 }) => {
       flat('orange', 0, 2, -2)];
   };
 
+  /* The hull is 4 wide and ends in a point: a triangle with sides of 4, which four small ones fill. The hold has a door. */
+  const pirateShip = () => {
+    const tip = -5 - 2 * H, rail = (c, a, b, y) => thru('castle', c, [a[0], y + 1, a[1]], [b[0], y + 1, b[1]], [b[0], y, b[1]]), along = [-4, -2, 0, 2, 4];
+    const bow = s => [[-5, 2 * s], [-5 - H, s], [tip, 0]], bows = f => both(s => range(2).map(i => f(bow(s)[i], bow(s)[i + 1])));
+    const deck = [...along.flatMap((x, i) => both(s => flat((i + (s > 0)) % 2 ? 'orange' : 'yellow', x, 2, s))),
+      ...both(s => equi('yellow', [-5, 2, 2 * s], [-5, 2, 0], [-5 - H, 2, s])), equi('orange', [-5, 2, 0], [-5 - H, 2, 1], [-5 - H, 2, -1]), equi('yellow', [tip, 2, 0], [-5 - H, 2, 1], [-5 - H, 2, -1])];
+    /* A mast stands on two narrow tiles with a fin behind them, so there is a way past it on both sides of the deck. */
+    const mast = (x, [low, high], top) => [wall('purple', [x, 0], [x + 2, 0], 2), ...both(s => wall('half purple', [x, 0], [x, s], 2)), wall('purple', [x, 0], [x + 2, 0], 4),
+      ...both(s => wall(low, [x, 0], [x, 2 * s], 4)), ...(high ? [...both(s => wall(high, [x, 0], [x, 2 * s], 6)), wall('purple', [x, 0], [x + 2, 0], 6)] : []),
+      ...both(s => right(top, [x, high ? 8 : 6, 0], [x, high ? 8 : 6, 2 * s], [x, high ? 10 : 8, 0]))];
+    return [...both(s => along.flatMap((x, i) => s > 0 && !x ? [] : [wall(i % 2 ? 'panes red' : 'red', [x - 1, 2 * s], [x + 1, 2 * s])])), ...both(s => wall('red', [5, 0], [5, 2 * s])), ...bows((a, b) => wall('red', a, b)), ...both(s => wall('orange', [s, 0], [s, 2])),
+      flat('green', 0, 0, 1), flat('green', 0, 0, 3), ...deck, ...both(s => along.slice(0, 4).map((x, i) => rail(i % 2 ? 'orange' : 'blue', [x - 1, 2 * s], [x + 1, 2 * s], 2))), ...bows((a, b) => rail('blue', a, b, 2)),
+      ...both(s => wall('panes blue', [3, 2 * s], [5, 2 * s], 2)), ...both(s => wall('panes blue', [5, 0], [5, 2 * s], 2)), wall('blue', [3, 0], [3, 2], 2), ...both(s => flat('green', 4, 4, s)),
+      ...both(s => rail('orange', [3, 2 * s], [5, 2 * s], 4)), ...both(s => rail('orange', [5, 0], [5, 2 * s], 4)), ...mast(-1, ['red', 'yellow'], 'red'), ...mast(-5, ['yellow'], 'red')];
+  };
+
+  /* A rocket with six sides and a floor on every level, next to a launch tower with bridges to its doors. */
+  const rocketLaunch = () => {
+    const corner = (k, r = 2) => [r * Math.cos((60 * k - 30) * DEG), r * Math.sin((60 * k - 30) * DEG)], up = ([x, z], y) => [x, y, z], levels = [0, 2, 4, 6], x = H + 3, tip = 8 + Math.sqrt(3.2 ** 2 + 1 - 4);
+    const colors = ['blue', 'yellow', 'blue', 'red'], doors = [0, 2, 6];   // side 0 looks at the tower
+    const deck = y => range(6).map(k => equi(k % 2 ? 'green' : 'yellow', [0, y, 0], up(corner(k), y), up(corner(k + 1), y)));
+    return [...levels.flatMap((y, j) => [...(y ? deck(y) : []), ...range(6).flatMap(k => !k && doors.includes(y) ? [] : [wall((j % 2 && k % 2 ? 'panes ' : '') + colors[j], corner(k), corner(k + 1), y)])]),
+      ...range(6).map(k => tall(k % 2 ? 'orange' : 'red', [0, tip, 0], up(corner(k), 8), up(corner(k + 1), 8))),
+      ...[2, 3, 4, 5].map(k => right('orange', up(corner(k), 0), up(corner(k, 4), 0), up(corner(k), 2))),
+      ...levels.flatMap((y, j) => [...room(x, y, 0, j ? ['slots purple', 'purple', 'slots purple', null] : [null, 'purple', 'purple', 'purple']), flat('green', x, y + 2, 0)]),
+      ...[2, 6].map(y => flat('orange', H + 1, y, 0)), ...roof(x, 8, 0, ['blue', 'blue', 'blue', 'blue'])];
+  };
+
   const build = (id, name, ps, more) => ({ id, name, d3: 1, ps, ...more });
   return [
     build('royal', 'Royal Castle', royalCastle(), { a: .42, e: .42 }),
+    build('ship', 'Pirate Ship', pirateShip(), { a: -.55, e: .36 }), build('launch', 'Rocket Launch', rocketLaunch(), { a: .5, e: .22 }),
     build('tree', 'Christmas Tree', christmasTree(), { a: .3, e: .24 }), build('robot3', 'Big Robot', robot(), { a: .4, e: .2 }), build('garage', 'Car Garage', garage(), { a: .55, e: .45 }),
     build('elephant', 'Elephant Slide', elephant(), { a: -.3, e: .3 }), build('wheel', 'Ferris Wheel Slide', ferrisWheel(), { a: .45, e: .25 }), build('stairs', 'Spiral Stairs', spiralStairs(), { a: .1, e: .45 }),
     build('rainbow3', 'Rainbow', rainbow(), { a: .3, e: .28 }), build('bridge', 'Castle Bridge', bridge(), { a: .35, e: .35 }), build('boat3', 'Tugboat', boat(), { a: -.5, e: .3 }),
