@@ -1,7 +1,7 @@
 /* What the little toys do: walk, hop, look around, chat, go in and out where a build is open, and jump from storey to storey.
    Only decides; drawing, sound and real physics are up to the caller, who hears about things through tell(event). */
 window.toyTroupe = (() => {
-  const SPEED = { walk: .95, hop: 1.35, turn: 7, fall: 9 }, APART = .86, LIFT = .9;
+  const SPEED = { walk: .95, hop: 1.35, turn: 7, fall: 9 }, APART = .86;
   /* Who talks when, in seconds: between two things said by anyone, by the same toy, between two chats of one toy, and between two calls to everybody. */
   const TALK = { quiet: .75, own: 4, chatter: 1.15, line: 1.75, rest: 5, near: 1.7, chats: 3, call: 24 };
   /* name: what others call it. says: its own sounds and thoughts. voice: pitch. gait: hop, waddle or slide. */
@@ -14,7 +14,12 @@ window.toyTroupe = (() => {
     crestDino: kin('Rocky', ['Toot!', 'Listen to my horn!'], 280), cat: kin('Kitty', ['Meow!', 'Purrr...', 'Nap time soon?'], 700), puppy: kin('Puppy', ['Woof woof!', 'Throw the ball!', 'Best day ever!'], 420, 'hop', 1.1), turtle: kin('Shelly', ['Slow down!', 'I’m going fast!', 'My house is on my back!'], 260, 'waddle', .55), crocodile: kin('Snappy', ['Snap snap!', 'See my big smile?'], 220), capybara: kin('Cappy', ['Mmm...', 'So relaxing...', 'No rush.'], 230, 'waddle', .7),
     snail: kin('Turbo', ['Wait for me!', 'Vroom vroom!', 'I’m nearly there!'], 540, 'slide', .45), giraffe: kin('Gigi', ['Hello up here!', 'I can see far away!', 'How is it down there?'], 320), tRex: kin('Rex', ['RAWR!', 'My arms are too short!', 'High five? Oh.'], 160, 'hop'), longNeck: kin('Dino', ['Mooo!', 'Leaves, please!'], 200), plateDino: kin('Spike', ['Raaa!', 'Do you like my plates?'], 230), tiger: kin('Tiggy', ['Grrr!', 'Stripes are cool!'], 250, 'hop'),
     penguin: kin('Pip', ['Brrr!', 'Is it cold enough?', 'Slip and slide!'], 560), panda: kin('Bamboo', ['Munch munch!', 'Roly poly!'], 260), koala: kin('Kiki', ['Yaaawn...', 'Hug the wall!'], 340, 'waddle', .7), bee: kin('Buzzy', ['Bzzz!', 'I smell flowers!', 'Bzz-bzz-busy!'], 820, 'hop', 1.2), ladybug: kin('Dot', ['Bip bip!', 'I bring good luck!'], 860), octopus: kin('Octo', ['Blup!', 'Eight arms, eight hugs!'], 480, 'slide', .9),
-    crab: kin('Pinchy', ['Click clack!', 'Snip snap!', 'Sideways is best!'], 600), owl: kin('Hoot', ['Hoo hoo!', 'Who? Who?', 'I’m very wise.'], 390), cow: kin('Daisy', ['Moo!', 'Is there any grass?', 'Milkshake?'], 210), hedgehog: kin('Prickle', ['Sniff sniff!', 'Careful, I tickle!'], 740), whale: kin('Wally', ['Wooo-ooo!', 'Splish splash!', 'I’m a tiny whale!'], 180, 'slide', .8), parrot: kin('Polly', ['Squawk!', 'Hello! Hello!', 'Polly wants a cracker!'], 800, 'hop')
+    crab: kin('Pinchy', ['Click clack!', 'Snip snap!', 'Sideways is best!'], 600), owl: kin('Hoot', ['Hoo hoo!', 'Who? Who?', 'I’m very wise.'], 390), cow: kin('Daisy', ['Moo!', 'Is there any grass?', 'Milkshake?'], 210), hedgehog: kin('Prickle', ['Sniff sniff!', 'Careful, I tickle!'], 740), whale: kin('Wally', ['Wooo-ooo!', 'Splish splash!', 'I’m a tiny whale!'], 180, 'slide', .8), parrot: kin('Polly', ['Squawk!', 'Hello! Hello!', 'Polly wants a cracker!'], 800, 'hop'),
+    robot: kin('Bolt', ['Beep boop!', 'I am not a toaster!', 'Magnets! My favorite!', 'Bzzt! Hello, human!'], 440), car: kin('Zoomy', ['Beep beep!', 'Vroom!', 'Where can I park?'], 300, 'slide', 1.6), bus: kin('Gus', ['All aboard!', 'Next stop: the castle!', 'Honk honk!'], 220, 'slide', 1.1), train: kin('Choo', ['Choo choo!', 'Chugga chugga!', 'Tickets, please!'], 270, 'slide', 1.2), plane: kin('Jet', ['Neeeow!', 'Ready for takeoff!', 'Fasten your seat belt!'], 510, 'slide', 1.5), rocket: kin('Blasty', ['Three, two, one!', 'To the moon!', 'Whoosh!'], 580, 'hop', 1.2),
+    alien: kin('Zorp', ['Zip zorp!', 'Take me to your builder!', 'Nice planet!'], 920, 'slide'), snowman: kin('Frosty', ['Brrr, lovely!', 'Is it warm in here?', 'Do you want a carrot?'], 310, 'hop', .8), astronaut: kin('Nova', ['Houston, hello!', 'One small step!', 'I came from the moon!'], 490, 'hop', .8), gingerbread: kin('Ginger', ['Don’t eat me!', 'I’m so sweet!', 'You can’t catch me!'], 640, 'hop', 1.2), ghost: kin('Boo', ['Boo!', 'Did I scare you?', 'Woooo!'], 370, 'slide', .8),
+    dragon: kin('Ember', ['Rawr! Puff!', 'I only breathe bubbles!', 'I guard this castle!'], 200), babyUnicorn: kin('Sparkle', ['Sparkle, sparkle!', 'I’m magic!', 'Have you seen the big one?'], 690, 'hop', 1.2), star: kin('Twinkle', ['Twinkle, twinkle!', 'Make a wish!', 'I fell from the sky!'], 840, 'hop'), mushroom: kin('Morel', ['I’m a fun guy!', 'I love the rain!'], 340), cactus: kin('Needles', ['Free hugs? No?', 'I need no water!'], 290, 'hop', .7),
+    chick: kin('Peep', ['Peep peep!', 'Where is Mama?', 'I’m brand new!'], 940, 'hop'), mouse: kin('Cheddar', ['Eek!', 'Is that cheese?', 'Shh! Is the cat here?'], 960, 'waddle', 1.3), zebra: kin('Ziggy', ['Neigh-hee!', 'Black with white? White with black?'], 400, 'hop', 1.2), flamingo: kin('Rosie', ['I can stand on one leg!', 'Pink is the best!'], 540), butterfly: kin('Flutter', ['Flap flap!', 'I was a caterpillar!', 'So light!'], 890, 'hop'), bat: kin('Echo', ['Eee! Eee!', 'I sleep upside down!', 'Echo... echo...'], 910, 'hop'),
+    dolphin: kin('Finn', ['Eh-eh-eh!', 'Let’s do a flip!', 'Splash!'], 870, 'slide'), fish: kin('Bubbles', ['Blub!', 'I’m a fish out of water!', 'Bubble, bubble!'], 730, 'slide', .8)
   };
   const LINES = {
     walk: ['Let’s play!', 'La la la!', 'Follow me!', 'Wheee!', 'What a nice day!', 'So many colors!', 'I’m exploring!', 'What’s over there?', 'Left, right, left, right!', 'Who built this? Wow!', 'I love magnets!', 'Click, click, click!', 'Where is everybody?', 'Tra la la!', 'I’m on an adventure!'],
@@ -102,7 +107,8 @@ window.toyTroupe = (() => {
         if (y < t.y - .4) { t.path = []; t.storey = s; if (t.up <= 0) t.climb = 0; t.up += t.y - y; t.y = y; t.fell = true; this.#say(t, this.#any(LINES.fall), true); this.tell({ kind: 'fall', toy: t }); if (t.loose) continue; }
         t.storey = s;
         if (!s.clear(...t.at)) { if (!t.dodge || !t.moving) this.#aside(t); }
-        else if (t.moving && !t.dodge) t.path = s.route(t.at, t.path.at(-1)) ?? [];
+        /* Its way is still free most of the time; only if not, it looks for a new one. */
+        else if (t.moving && !t.dodge && ![t.at, ...t.path].every((p, i, way) => !i || s.straight(way[i - 1], p))) t.path = s.route(t.at, t.path.at(-1)) ?? [];
       }
     }
     /* To the closest place with room: a quick step, or a jump if it is far or behind a wall. */
@@ -234,22 +240,16 @@ window.toyTroupe = (() => {
       this.#part(dt);
     }
     #stop(t) { t.path = []; t.look = t.fly = t.leap = t.wish = null; t.dodge = t.fell = false; t.climb = t.dance = t.jumps = 0; }
-    /* A finger: tap to make it jump, or carry it somewhere else. */
+    /* A finger: tap to make it jump, or pick it up. */
     poke(t) { if (!t.free) return; t.path = []; t.leap = null; t.wait = 1.6; t.jump(3.6, 2); this.#say(t, this.pick() < .5 ? this.#any(t.says) : this.#any(LINES.poke), true); }
-    lift(t) { this.#stop(t); t.held = true; t.up = LIFT; this.#say(t, this.#any(LINES.lift), true); }
-    /* Over a place on some storey. */
-    carry(t, at, storey) { const d = far(at, t.at); t.face += angle(Math.atan2(at[0] - t.at[0], at[1] - t.at[1]) - t.face) * Math.min(.2, d * 2); t.at = at; t.storey = storey; t.y = storey.y; }
-    put(t) {
-      const s = t.storey, p = s.clear(...t.at) ? t.at : s.nearest(...t.at); if (p) t.at = p;
-      t.held = false; t.y = s.height(...t.at); t.inside = s.indoors(...t.at); t.wait = 1.2; this.#say(t, this.#any(LINES.land), true);
-    }
+    lift(t) { this.#stop(t); t.held = true; t.up = 0; this.#say(t, this.#any(LINES.lift), true); }
     /* From now on real physics moves it, until it is handed back. why: 'hit', 'fall', or nothing when the hand has it. */
     loosen(t, why) { this.#stop(t); t.loose = true; t.up = 0; if (why) this.#say(t, this.#any(LINES[why]), why === 'hit'); }
-    /* It came to rest here: it gets up, and hops to a place with room if it has to. */
-    rise(t, [x, y, z]) {
+    /* It came to rest here: it gets up, and hops to a place with room if it has to. gently: it was put down on its feet. */
+    rise(t, [x, y, z], gently) {
       t.loose = t.held = false; t.at = [x, z]; t.storey = this.ground.under(x, z, y + .3); t.y = y; t.up = 0;
       const s = t.storey, p = s.clear(x, z) && this.#vacant([x, z], s.y, t) ? [x, z] : s.nearest(x, z), at = p ?? this.ground.floor.nearest(x, z);
-      this.#launch(t, at, p ? s : this.ground.floor, p && far(at, [x, z]) < 1 && !s.between([x, z], at) ? .35 : 2.2); this.#say(t, this.#any(LINES.up), true);
+      this.#launch(t, at, p ? s : this.ground.floor, p && far(at, [x, z]) < 1 && !s.between([x, z], at) ? .35 : 2.2); this.#say(t, this.#any(gently ? LINES.land : LINES.up), true);
     }
   }
   return { create: (ground, kinds, tell, pick) => new Troupe(ground, kinds, tell, pick), kinds: Object.keys(KIND) };

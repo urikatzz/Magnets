@@ -12,7 +12,10 @@
      core     the parts, a little smaller, so tiles that share an edge do not collide there
      heart    the parts, smaller again: full thickness here lets tiles lie on each other and still fold up */
 window.magnetPhysics = (() => {
-  const STEP = 1 / 240, PASSES = 14, GRAVITY = 20;
+  const STEP = 1 / 240, GRAVITY = 20;
+  /* How often every magnet is worked out in one step. A device that needs more than this many milliseconds a frame does
+     fewer passes, until it has time to spare. Builds stand just as well, joints only feel a little softer. */
+  const PASSES = { most: 14, least: 8, busy: 6, spare: 3 };
   const MAGNET = { strength: 60, reach: 0.26, friction: 1.6 };  // force of one magnet, distance it lets go, hinge drag
   /* Loose tiles only feel each other up close. A tile in the hand reaches further, so it is easy to aim. */
   const PULL = { near: 0.8, held: 1.7, strength: 55, stiffness: 7, click: 0.2, again: .4, every: 8 };
@@ -45,10 +48,13 @@ window.magnetPhysics = (() => {
   const FRIEND = { mass: 3, inertia: [3, 1.6, 3], middle: 1.3 };
   /* A guest is a little toy that lives around the build. It walks by itself and only feels what touches it, until something
      hits it or a hand takes it: then it is a real body, that swings, falls, rolls and knocks things over.
-     A thrown one is as heavy as a few tiles until it lies still, or the magnets would not feel it.
+     In the hand it is held just like the friend, and it is as heavy as a few tiles until it lies still, or it could not push them.
      One that is put down gently, slower than this, lands on its feet instead of rolling away. */
-  const GUEST = { mass: .6, spin: .035, round: .33, knock: 1, throw: 15, slow: .45, roll: 2.2, gentle: 4, upright: 14, soft: 9, hand: 80, heavy: 3 };
+  const GUEST = { mass: .6, spin: .035, round: .33, knock: 1, throw: 15, slow: .45, roll: 2.2, gentle: 4, upright: 14, soft: 9, hand: 200, heavy: 1.5 };
   const REST = { speed: .1, time: .8 };
+  /* A tile that lies still for this long (longer while a magnet draws it) falls asleep: it stands like a rock and costs nothing. It wakes up when something that
+     moves comes this near (further if it is fast), when a joint of it is pulled this far from how it was, or when one lets go. */
+  const SLEEP = { after: .6, drawn: 2, near: .25, ahead: .06, stirs: .25, pulled: .012 };
 
   /* Who can touch whom: tiles meet each other by their core, and the floor by their full size. */
   const CORE = 1, SKIRT = 2, GROUND = 4, TOY = 8, group = (is, hits) => (is << 16) | hits;
@@ -57,7 +63,8 @@ window.magnetPhysics = (() => {
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const length = a => Math.hypot(a[0], a[1], a[2]);
+  const length = a => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  const apart = (a, b) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return Math.sqrt(x * x + y * y + z * z); };
   const mul = (M, v) => [dot(M[0], v), dot(M[1], v), dot(M[2], v)];
   const xyz = v => ({ x: v[0], y: v[1], z: v[2] }), list = v => [v.x, v.y, v.z];
   const at = (m, q) => add(add(m[0], m[1], q[0]), m[2], q[1]);
@@ -174,7 +181,8 @@ window.magnetPhysics = (() => {
   }
   const STIFF = spring(60), GRIP = spring(HAND.stiffness), DRAW = spring(PULL.stiffness), TWIST = spring(WRIST.stiffness);
 
-  function create(RAPIER, tiles, friend) {
+  /* frozen: the tiles and the friend stay exactly where they are, and only guests move. */
+  function create(RAPIER, tiles, friend, frozen = false) {
     const world = new RAPIER.World(xyz([0, 0, 0]));
     world.timestep = STEP;
     const still = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
@@ -184,11 +192,12 @@ window.magnetPhysics = (() => {
     slab(400, FLOOR.lawn);
 
     const bodies = [];
+    let born = 0;
     function body(place, rotation, mass, inertia) {
-      const b = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...place).setRotation(rotation)
+      const b = world.createRigidBody((frozen ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic()).setTranslation(...place).setRotation(rotation)
         .setAdditionalMassProperties(mass, xyz([0, 0, 0]), xyz(inertia), { x: 0, y: 0, z: 0, w: 1 })
         .setLinearDamping(AIR.slide).setAngularDamping(AIR.turn).setCanSleep(false).setCcdEnabled(true));
-      const item = { b, mass, inertia, x: place, v: [0, 0, 0], w: [0, 0, 0], M: null, I: null };
+      const item = { id: born++, b, mass, inertia, x: place, v: [0, 0, 0], w: [0, 0, 0], M: null, I: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], light: frozen ? 0 : 1 / mass, asleep: frozen, quiet: 0, box: null };
       bodies.push(item);
       return item;
     }
@@ -199,7 +208,7 @@ window.magnetPhysics = (() => {
       const item = body(at(t.m, middle), quaternion(X, Y, cross(X, Y)), mass, [mass * yy, mass * xx, mass * (xx + yy)]);
       item.middle = middle;
       item.solid = [];
-      item.edges = rim(t.outline, middle);
+      if (!frozen) item.edges = rim(t.outline, middle);
       item.corners = corners(t.outline, middle);
       for (const [polys, half] of [[t.core, THIN], [t.heart, THICK]]) for (const p of polys)
         item.solid.push(solid(RAPIER.ColliderDesc.convexHull(plate(p, middle, half)), item, group(CORE, CORE | TOY)));
@@ -222,11 +231,11 @@ window.magnetPhysics = (() => {
       const { b, c } = guest;
       b.setBodyType(RAPIER.RigidBodyType.Dynamic, true); c.setSensor(false);
       b.setLinvel(xyz(speed), true); b.setAngvel(xyz([speed[2] * 1.5, 0, -speed[0] * 1.5]), true);
-      guest.item = { b, guest, mass: GUEST.mass, inertia: Array(3).fill(GUEST.spin), x: list(b.translation()), v: speed, w: [0, 0, 0], M: turned(b.rotation()), I: null };
+      guest.item = { id: born++, b, guest, mass: GUEST.mass, inertia: Array(3).fill(GUEST.spin), x: list(b.translation()), v: [...speed], w: [0, 0, 0], M: turned(b.rotation()), I: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], light: 1 / GUEST.mass, asleep: false, quiet: 0, box: null };
       guest.calm = 0; guest.careful = false; bodies.push(guest.item); wake();
     }
     function burden(guest, mass) {
-      const spin = GUEST.spin * mass / GUEST.mass, item = guest.item; item.mass = mass; item.inertia = Array(3).fill(spin);
+      const spin = GUEST.spin * mass / GUEST.mass, item = guest.item; item.mass = mass; item.light = 1 / mass; item.inertia = Array(3).fill(spin);
       guest.b.setAdditionalMassProperties(mass, xyz([0, 0, 0]), xyz(Array(3).fill(spin)), { x: 0, y: 0, z: 0, w: 1 }, true);
     }
     /* Walkers that are hit by something that moves start to tumble. */
@@ -244,12 +253,12 @@ window.magnetPhysics = (() => {
     const hold = (a, b, p, strength, soft, q = p) => ({ a, b, la: local(a, p), lb: b && local(b, q), to: p, strength, soft, pull: [0, 0, 0] });
     const join = (a, ea, b, eb, mine, theirs, size) => ({ a, b, ea, eb, size, drag: MAGNET.friction * size / 2, twist: [0, 0, 0],
       ends: mine.map((p, i) => hold(a, b, p, MAGNET.strength * size / 2, STIFF, theirs[i])) });
-    const fetch = () => { for (const i of bodies) { i.x = list(i.b.translation()); i.M = turned(i.b.rotation()); } };
+    const fetch = () => { for (const i of bodies) if (!i.asleep || !i.M) { i.x = list(i.b.translation()); i.M = turned(i.b.rotation()); } };
     fetch();
 
-    let bonds = [], pulls = [], hand = null, calm = 0, spare = 0, dropped = 0, joined = 0, ticks = 0;
+    let bonds = [], pulls = [], hand = null, calm = 0, spare = 0, passes = PASSES.most, cost = 0, dropped = 0, joined = 0, ticks = 0;
     const parted = new Map();  // pairs that just came apart, and when they may join again
-    tiles.forEach((t, i) => tiles.slice(0, i).forEach((o, j) => {
+    if (!frozen) tiles.forEach((t, i) => tiles.slice(0, i).forEach((o, j) => {
       const mine = sides(t.outline).map(e => e.map(q => at(t.m, q))), theirs = sides(o.outline).map(e => e.map(q => at(o.m, q)));
       mine.forEach((e, ea) => theirs.forEach((f, eb) => {
         const s = shared(e, f);
@@ -259,64 +268,141 @@ window.magnetPhysics = (() => {
       }));
     }));
 
-    const push = (item, r, p, k) => {
-      item.v = add(item.v, p, k / item.mass);
-      item.w = add(item.w, mul(item.I, cross(r, p)), k);
-    };
+    /* The part below runs for every magnet, many times in every step. It is written out in plain numbers and changes
+       its lists in place, because making new little lists here costs more time than the physics itself. */
+    function push({ v, w, I, light }, r, p, k) {
+      const m = k * light, x = (r[1] * p[2] - r[2] * p[1]) * k, y = (r[2] * p[0] - r[0] * p[2]) * k, z = (r[0] * p[1] - r[1] * p[0]) * k;
+      v[0] += p[0] * m; v[1] += p[1] * m; v[2] += p[2] * m;
+      w[0] += I[0][0] * x + I[0][1] * y + I[0][2] * z; w[1] += I[1][0] * x + I[1][1] * y + I[1][2] * z; w[2] += I[2][0] * x + I[2][1] * y + I[2][2] * z;
+    }
     /* How easily a point of a body moves, as a matrix. */
-    const ease = (K, item, r) => [0, 1, 2].forEach(i => {
-      const e = [0, 0, 0]; e[i] = 1;
-      const d = add(cross(mul(item.I, cross(r, e)), r), e, 1 / item.mass);
-      K[0][i] += d[0]; K[1][i] += d[1]; K[2][i] += d[2];
-    });
-    const world3 = (item, l) => mul(item.M, l);
+    function ease(K, { I, light }, [x, y, z]) {
+      for (let i = 0; i < 3; i++) {
+        /* Push along axis i: how that turns the body, and how the turn moves the point. */
+        const c0 = i === 1 ? -z : i === 2 ? y : 0, c1 = i === 0 ? z : i === 2 ? -x : 0, c2 = i === 0 ? -y : i === 1 ? x : 0;
+        const a = I[0][0] * c0 + I[0][1] * c1 + I[0][2] * c2, b = I[1][0] * c0 + I[1][1] * c1 + I[1][2] * c2, c = I[2][0] * c0 + I[2][1] * c1 + I[2][2] * c2;
+        K[0][i] += b * z - c * y; K[1][i] += c * x - a * z; K[2][i] += a * y - b * x; K[i][i] += light;
+      }
+    }
+    const work = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    function mulInto(out, M, v) {
+      const x = v[0], y = v[1], z = v[2];
+      out[0] = M[0][0] * x + M[0][1] * y + M[0][2] * z; out[1] = M[1][0] * x + M[1][1] * y + M[1][2] * z; out[2] = M[2][0] * x + M[2][1] * y + M[2][2] * z;
+    }
+    function inverseInto(out, [[a, b, c], [d, e, f], [g, h, i]]) {
+      const A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, k = 1 / (a * A + b * B + c * C), [X, Y, Z] = out;
+      X[0] = A * k; X[1] = (c * h - b * i) * k; X[2] = (b * f - c * e) * k;
+      Y[0] = B * k; Y[1] = (a * i - c * g) * k; Y[2] = (c * d - a * f) * k;
+      Z[0] = C * k; Z[1] = (b * g - a * h) * k; Z[2] = (a * e - b * d) * k;
+    }
+    const matrix = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     const clamp = (v, most) => { const l = length(v); return l > most ? add([0, 0, 0], v, most / l) : v; };
 
     function ready(h) {
-      const K = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-      h.ra = world3(h.a, h.la); ease(K, h.a, h.ra);
-      if (h.b) { h.rb = world3(h.b, h.lb); ease(K, h.b, h.rb); }
-      h.K = inverse(K);
-      h.gap = sub(add(h.a.x, h.ra), h.b ? add(h.b.x, h.rb) : h.to);
-      push(h.a, h.ra, h.pull, 1);
-      if (h.b) push(h.b, h.rb, h.pull, -1);
+      const { a, b } = h;
+      h.ra ??= [0, 0, 0]; h.K ??= matrix(); h.gap ??= [0, 0, 0];
+      for (const row of work) row[0] = row[1] = row[2] = 0;
+      mulInto(h.ra, a.M, h.la); ease(work, a, h.ra);
+      if (b) { h.rb ??= [0, 0, 0]; mulInto(h.rb, b.M, h.lb); ease(work, b, h.rb); }
+      inverseInto(h.K, work);
+      for (let i = 0; i < 3; i++) h.gap[i] = a.x[i] + h.ra[i] - (b ? b.x[i] + h.rb[i] : h.to[i]);
+      push(a, h.ra, h.pull, 1);
+      if (b) push(b, h.rb, h.pull, -1);
     }
+    const change = [0, 0, 0];
     function solve(h) {
-      let speed = add(h.a.v, cross(h.a.w, h.ra));
-      if (h.b) speed = sub(speed, add(h.b.v, cross(h.b.w, h.rb)));
-      const want = mul(h.K, add(speed, h.gap, h.soft.rate));
-      const next = clamp(add(add([0, 0, 0], h.pull, 1 - h.soft.fade), want, -h.soft.mass), h.strength * STEP), d = sub(next, h.pull);
-      h.pull = next;
-      push(h.a, h.ra, d, 1);
-      if (h.b) push(h.b, h.rb, d, -1);
+      const { a, b, ra, rb, K, gap, pull } = h, { rate, mass, fade } = h.soft, v = a.v, w = a.w;
+      let x = v[0] + w[1] * ra[2] - w[2] * ra[1] + gap[0] * rate, y = v[1] + w[2] * ra[0] - w[0] * ra[2] + gap[1] * rate, z = v[2] + w[0] * ra[1] - w[1] * ra[0] + gap[2] * rate;
+      if (b) { const v = b.v, w = b.w; x -= v[0] + w[1] * rb[2] - w[2] * rb[1]; y -= v[1] + w[2] * rb[0] - w[0] * rb[2]; z -= v[2] + w[0] * rb[1] - w[1] * rb[0]; }
+      const keep = 1 - fade, most = h.strength * STEP;
+      let p = pull[0] * keep - (K[0][0] * x + K[0][1] * y + K[0][2] * z) * mass, q = pull[1] * keep - (K[1][0] * x + K[1][1] * y + K[1][2] * z) * mass, r = pull[2] * keep - (K[2][0] * x + K[2][1] * y + K[2][2] * z) * mass;
+      const l = Math.sqrt(p * p + q * q + r * r);
+      if (l > most) { const k = most / l; p *= k; q *= k; r *= k; }
+      change[0] = p - pull[0]; change[1] = q - pull[1]; change[2] = r - pull[2];
+      pull[0] = p; pull[1] = q; pull[2] = r;
+      push(a, ra, change, 1);
+      if (b) push(b, rb, change, -1);
     }
-    function rub(bond) {
-      const { a, b } = bond, next = clamp(sub(bond.twist, mul(bond.J, sub(a.w, b.w))), bond.drag * STEP), d = sub(next, bond.twist);
-      bond.twist = next;
-      a.w = add(a.w, mul(a.I, d)); b.w = sub(b.w, mul(b.I, d));
+    function rub({ a, b, J, twist, drag }) {
+      const x = a.w[0] - b.w[0], y = a.w[1] - b.w[1], z = a.w[2] - b.w[2], most = drag * STEP;
+      let p = twist[0] - (J[0][0] * x + J[0][1] * y + J[0][2] * z), q = twist[1] - (J[1][0] * x + J[1][1] * y + J[1][2] * z), r = twist[2] - (J[2][0] * x + J[2][1] * y + J[2][2] * z);
+      const l = Math.sqrt(p * p + q * q + r * r);
+      if (l > most) { const k = most / l; p *= k; q *= k; r *= k; }
+      const d0 = p - twist[0], d1 = q - twist[1], d2 = r - twist[2], I = a.I, L = b.I;
+      twist[0] = p; twist[1] = q; twist[2] = r;
+      for (let i = 0; i < 3; i++) { a.w[i] += I[i][0] * d0 + I[i][1] * d1 + I[i][2] * d2; b.w[i] -= L[i][0] * d0 + L[i][1] * d1 + L[i][2] * d2; }
+    }
+    /* Where a body is, how it is turned, how it moves, and how easily it turns. */
+    function read(i) {
+      const p = i.b.translation(), v = i.b.linvel(), w = i.b.angvel(), { inertia, I } = i, M = i.M = turned(i.b.rotation());
+      i.x = [p.x, p.y, p.z]; i.v = [v.x, v.y, v.z]; i.w = [w.x, w.y, w.z];
+      const a = 1 / inertia[0], b = 1 / inertia[1], c = 1 / inertia[2];
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) I[r][q] = M[r][0] * M[q][0] * a + M[r][1] * M[q][1] * b + M[r][2] * M[q][2] * c;
     }
 
-    const key = (a, b) => { const i = bodies.indexOf(a), j = bodies.indexOf(b); return i < j ? i * 1000 + j : j * 1000 + i; };
+    const key = (a, b) => a.id < b.id ? a.id * 1e5 + b.id : b.id * 1e5 + a.id;
+    /* Which tiles every tile is joined to. */
+    function neighbours() {
+      const next = new Map(), link = (a, b) => next.has(a) ? next.get(a).push(b) : next.set(a, [b]);
+      for (const { a, b } of bonds) { link(a, b); link(b, a); }
+      return next;
+    }
     /* Everything that hangs together with a tile. */
-    function together(item) {
+    function together(item, next = neighbours()) {
       const all = new Set([item]);
-      for (let grew = true; grew;) { grew = false; for (const { a, b } of bonds) if (all.has(a) !== all.has(b)) { all.add(a); all.add(b); grew = true; } }
+      for (const i of all) for (const n of next.get(i) ?? []) all.add(n);   // a set also visits what is added on the way
       return all;
     }
-    let steadied = [];
+    /* ---------- Falling asleep, and waking up ---------- */
+    const speedOf = i => Math.max(length(i.v), length(i.w) / 2);
+    function doze(i) {
+      i.asleep = true; i.light = 0; i.v = [0, 0, 0]; i.w = [0, 0, 0]; for (const row of i.I) row.fill(0);
+      i.b.setLinvel(xyz(i.v), false); i.b.setAngvel(xyz(i.w), false); i.b.setBodyType(RAPIER.RigidBodyType.Fixed, false);
+      for (const bond of bonds) if (bond.a === i || bond.b === i) for (const h of bond.ends) h.rest = h.gap && [...h.gap];
+    }
+    function rouse(i) {
+      i.quiet = 0; if (!i.asleep || frozen) return;
+      i.asleep = false; i.light = 1 / i.mass; i.b.setBodyType(RAPIER.RigidBodyType.Dynamic, true); read(i);
+    }
+    /* The space a body takes up. */
+    function space(i) {
+      if (i.asleep && i.box) return i.box;
+      const lo = [0, 0, 0], hi = [0, 0, 0], points = i.now?.map(e => e.from);
+      for (let k = 0; k < 3; k++) { const size = i.edges ? THICK : i.guest ? .5 : 1.7 * i.up / FRIEND.middle, at = points ? points.map(p => p[k]) : [i.x[k]]; lo[k] = Math.min(...at) - size; hi[k] = Math.max(...at) + size; }
+      return i.box = { lo, hi };
+    }
+    const beside = (a, b, room) => { for (let k = 0; k < 3; k++) if (a.lo[k] > b.hi[k] + room || b.lo[k] > a.hi[k] + room) return false; return true; };
+    function drowse() {
+      const movers = [];
+      for (const i of bodies) {
+        if (i.asleep) continue;
+        const speed = speedOf(i), mine = i === hand?.a;
+        i.quiet = mine || speed > REST.speed ? 0 : i.quiet + PULL.every * STEP;
+        if (mine || speed > SLEEP.stirs) movers.push({ box: space(i), room: SLEEP.near + speed * SLEEP.ahead, i });
+      }
+      for (const { a, b, ends } of bonds) if (a.asleep !== b.asleep && ends.some(h => !h.rest || !h.gap || apart(h.gap, h.rest) > SLEEP.pulled)) rouse(a.asleep ? a : b);
+      const drawn = new Set(pulls.flatMap(h => [h.a, h.b]));
+      for (const i of bodies) {
+        if (!i.edges || !i.asleep && i.quiet < (drawn.has(i) ? SLEEP.drawn : SLEEP.after)) continue;
+        const near = movers.some(m => m.i !== i && beside(m.box, space(i), m.room));
+        if (near) rouse(i); else if (!i.asleep) doze(i);
+      }
+    }
+    let steadied = new Set();
     function steady() {
-      for (const i of steadied) i.b.setLinearDamping(AIR.slide);
-      steadied = [];
+      const was = steadied, next = neighbours(); steadied = new Set();
       const held = hand?.a.edges && hand.a, seen = new Set(held ? [held] : bodies);
       let own = 0;
       const settle = group => {
         const mass = group.reduce((sum, i) => sum + i.mass, 0);
         if (mass < STEADY.mass) return 0;
-        for (const i of group) { i.b.setLinearDamping(STEADY.most); steadied.push(i); }
+        for (const i of group) steadied.add(i);
         return mass;
       };
-      if (held) { const rest = [...together(held)].filter(i => i !== held); rest.forEach(i => seen.add(i)); own = settle(rest); }
-      for (const i of bodies) if (i.edges && !seen.has(i)) { const group = [...together(i)]; group.forEach(j => seen.add(j)); settle(group); }
+      if (held) { const rest = [...together(held, next)].filter(i => i !== held); rest.forEach(i => seen.add(i)); own = settle(rest); }
+      for (const i of bodies) if (i.edges && !seen.has(i)) { const group = [...together(i, next)]; group.forEach(j => seen.add(j)); settle(group); }
+      for (const i of was) if (!steadied.has(i)) i.b.setLinearDamping(AIR.slide);
+      for (const i of steadied) if (!was.has(i)) i.b.setLinearDamping(STEADY.most);
       for (const bond of bonds) {
         const mine = held && (bond.a === held || bond.b === held);
         const grip = ticks < bond.fresh ? CLICK.grip : own && mine && !hand.stuck ? STEADY.grip : held && !mine ? STEADY.rest : 1;
@@ -351,7 +437,7 @@ window.magnetPhysics = (() => {
     function seek() {
       const shapes = bodies.filter(i => i.edges), linked = new Set(bonds.map(b => key(b.a, b.b))), found = [];
       const own = hand?.a.edges && together(hand.a), mates = new Map();
-      for (const i of shapes) i.now = i.edges.map(e => ({ size: e.size, from: add(i.x, mul(i.M, e.from)), to: add(i.x, mul(i.M, e.to)), inside: mul(i.M, e.inside) }));
+      for (const i of shapes) if (!i.asleep || !i.now) i.now = i.edges.map(e => { const from = add(i.x, mul(i.M, e.from)), to = add(i.x, mul(i.M, e.to)); return { size: e.size, from, to, middle: add(add([0, 0, 0], from, .5), to, .5), inside: mul(i.M, e.inside) }; });
       const mate = (i, e, inside) => { const at = i.now[e]; mates.has(at) ? mates.get(at).push(inside) : mates.set(at, [inside]); };
       for (const { a, ea, b, eb } of bonds) if (!hand?.stuck || a !== hand.a && b !== hand.a) { mate(a, ea, b.now[eb].inside); mate(b, eb, a.now[ea].inside); }
       /* No room where another tile already lies the same way. */
@@ -359,9 +445,12 @@ window.magnetPhysics = (() => {
       let aim = null;
       const catching = hand?.leaving || hand?.turning || hand?.moving ? 0 : hand ? 1 - Math.min(1, Math.max(0, (hand.speed - PASSING.slow) / (PASSING.fast - PASSING.slow))) : 1;
       shapes.forEach((a, n) => { for (const b of shapes.slice(0, n)) {
+        if (a.asleep && b.asleep) continue;
         const held = hand && (a === hand.a || b === hand.a), reach = !held ? PULL.near : hand.floating ? FLOAT.reach : PULL.held, pair = key(a, b);
-        if (length(sub(a.x, b.x)) > 4.6 + (held ? AIM.depth : 0) || linked.has(pair) || parted.get(pair) > ticks) continue;
+        if (apart(a.x, b.x) > 4.6 + (held ? AIM.depth : 0) || linked.has(pair) || parted.get(pair) > ticks) continue;
         a.now.forEach((e, ea) => b.now.forEach((f, eb) => {
+          /* Too far apart to pull, however they lie. */
+          if (!held && apart(e.middle, f.middle) > reach + Math.abs(e.size - f.size) / 2) return;
           const m = meet(e, f);
           if (!m || crowded(e, f.inside) || crowded(f, e.inside)) return;
           if (m.gap < reach && (!held || catching)) found.push({ ...m, a, ea, b, eb, e, f, pair, reach, ease: held ? catching : 1 });
@@ -398,7 +487,7 @@ window.magnetPhysics = (() => {
         busy.add(m.e); busy.add(m.f); linked.add(m.pair);
         if (m.gap < PULL.click) {
           bonds.push({ ...join(m.a, m.ea, m.b, m.eb, m.mine, m.theirs, m.size), fresh: ticks + CLICK.time / STEP });
-          joined++;
+          joined++; rouse(m.a); rouse(m.b);
           if (hand && (m.a === hand.a || m.b === hand.a)) {
             hand.stuck = true; hand.angle = hand.a.M;
             hand.a.v = add([0, 0, 0], hand.a.v, CLICK.keeps); hand.a.w = add([0, 0, 0], hand.a.w, CLICK.keeps);
@@ -432,8 +521,7 @@ window.magnetPhysics = (() => {
       const way = add(hand.way, sub(hand.finger.way, hand.way), k);
       hand.way = add([0, 0, 0], way, 1 / length(way));
       const lowest = hand.way[1] < 0 ? (.1 - hand.from[1]) / hand.way[1] : Infinity;
-      /* A guest comes back towards the eye fast, before the finger leads it into something from behind. */
-      const deeper = (hand.goal - hand.depth) * (1 - Math.exp(-STEP / (hand.a.guest ? WRIST.deepen / 2 : WRIST.deepen))), most = WRIST.reach * (hand.a.guest && deeper < 0 ? 4 : 1) * STEP;
+      const deeper = (hand.goal - hand.depth) * (1 - Math.exp(-STEP / WRIST.deepen)), most = WRIST.reach * STEP;
       hand.depth += Math.max(-most, Math.min(most, deeper));
       if (hand.depth > lowest) hand.depth = lowest;
       if (hand.goal > lowest) hand.goal = lowest;
@@ -472,29 +560,31 @@ window.magnetPhysics = (() => {
     function tick() {
       ticks++;
       for (const i of bodies) {
-        i.x = list(i.b.translation()); i.M = turned(i.b.rotation());
-        i.v = list(i.b.linvel()); i.w = list(i.b.angvel());
+        if (i.asleep) continue;
+        read(i);
         if (i !== hand?.a || !hand.free || i.guest) i.v[1] -= GRAVITY * STEP;  // a loose tile weighs nothing in the hand
         if (i.guest?.careful) {
           const lean = cross(column(i.M, 1), [0, 1, 0]), k = 1 - Math.exp(-STEP * 30);
           i.w = add(i.w, sub(add([0, 0, 0], lean, GUEST.upright), i.w), k); i.v = [i.v[0] * (1 - STEP * GUEST.soft), i.v[1], i.v[2] * (1 - STEP * GUEST.soft)];
         }
-        const S = i.M.map(row => row.map((v, k) => v / i.inertia[k]));
-        i.I = S.map(row => i.M.map(other => dot(row, other)));
       }
-      if (ticks % PULL.every === 0) { seek(); steady(); }
+      if (ticks % PULL.every === 0) { seek(); steady(); if (!frozen) drowse(); }
       const before = bonds.length;
-      for (const bond of bonds) {
-        bond.J = inverse(bond.a.I.map((row, i) => add(row, bond.b.I[i])));
-        bond.twist = [0, 0, 0];
-        bond.ends.forEach(ready);
+      let active = bonds.filter(bond => !bond.a.asleep || !bond.b.asleep);
+      for (const bond of active) {
+        const { a, b, twist } = bond;
+        for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) work[i][k] = a.I[i][k] + b.I[i][k];
+        inverseInto(bond.J ??= matrix(), work);
+        twist[0] = twist[1] = twist[2] = 0;
+        ready(bond.ends[0]); ready(bond.ends[1]);
       }
-      bonds = bonds.filter(bond => {
-        const kept = bond.ends.every(h => length(h.gap) < MAGNET.reach);
-        if (!kept) parted.set(key(bond.a, bond.b), ticks + PULL.again / STEP);
-        if (!kept) for (const h of bond.ends) { push(h.a, h.ra, h.pull, -1); push(h.b, h.rb, h.pull, 1); }
-        return kept;
-      });
+      const torn = new Set(active.filter(bond => bond.ends.some(h => length(h.gap) >= MAGNET.reach)));
+      for (const { a, b, ends } of torn) {
+        parted.set(key(a, b), ticks + PULL.again / STEP);
+        for (const h of ends) { push(h.a, h.ra, h.pull, -1); push(h.b, h.rb, h.pull, 1); }
+        rouse(a); rouse(b);
+      }
+      if (torn.size) { bonds = bonds.filter(bond => !torn.has(bond)); active = active.filter(bond => !torn.has(bond)); }
       dropped += before - bonds.length;
       for (const h of pulls) { ready(h); h.strength = h.most * Math.max(0, 1 - length(h.gap) / h.reach); }
       if (hand) {
@@ -511,14 +601,14 @@ window.magnetPhysics = (() => {
         if (length(add(hand.gap, hand.way, -deep)) > STUCK.leave || !attached()) hand.stuck = false;
         const loose = !attached();
         wrist();
-        hand.strength = hand.stuck ? STUCK.strength : hand.drawn ? GAP.hand : (hand.a.guest ? GUEST.hand : loose && hand.a.edges ? HAND.carry : HAND.strength) * Math.max(1, hand.a.mass);
+        hand.strength = hand.stuck ? STUCK.strength : hand.drawn ? GAP.hand : hand.a.guest ? GUEST.hand : (loose && hand.a.edges ? HAND.carry : HAND.strength) * Math.max(1, hand.a.mass);
       }
-      for (let n = 0; n < PASSES; n++) {
+      for (let n = 0; n < passes; n++) {
         if (hand) { solve(hand); steer(); }
         pulls.forEach(solve);
-        for (const bond of bonds) { rub(bond); solve(bond.ends[0]); solve(bond.ends[1]); }
+        for (const bond of active) { rub(bond); solve(bond.ends[0]); solve(bond.ends[1]); }
       }
-      for (const i of bodies) { i.b.setLinvel(xyz(i.v), true); i.b.setAngvel(xyz(i.w), true); }
+      for (const i of bodies) if (!i.asleep) { i.b.setLinvel(xyz(i.v), true); i.b.setAngvel(xyz(i.w), true); }
       world.step();
     }
 
@@ -529,12 +619,13 @@ window.magnetPhysics = (() => {
         dropped = joined = 0;
         for (const g of guests.values()) if (g.item) g.calm = length(list(g.b.linvel())) < GUEST.slow && length(list(g.b.angvel())) < GUEST.slow * 4 ? g.calm + seconds : 0;
         if (calm > REST.time && (!hand || hand.floating)) return { dropped, joined };
-        for (spare = Math.min(spare + seconds, 1 / 30); spare >= STEP; spare -= STEP) {
-          tick();
-          const moving = bodies.some(i => length(list(i.b.linvel())) > REST.speed || length(list(i.b.angvel())) > REST.speed * 2);
-          calm = moving ? 0 : calm + STEP;
-        }
+        const before = ticks, began = performance.now();
+        for (spare = Math.min(spare + seconds, 1 / 30); spare >= STEP; spare -= STEP) tick();
+        const moving = bodies.some(i => !i.asleep && (length(list(i.b.linvel())) > REST.speed || length(list(i.b.angvel())) > REST.speed * 2));
+        calm = moving ? 0 : calm + (ticks - before) * STEP;
         if (guests.size) bowl();
+        cost += (performance.now() - began - cost) * .1;
+        if (cost > PASSES.busy) passes = PASSES.least; else if (cost < PASSES.spare) passes = PASSES.most;
         if (hand?.floating && hand.since && !hand.turning && !hand.moving && ticks > hand.since + FLOAT.settle / STEP) this.release();
         fetch();
         return { dropped, joined };
@@ -562,6 +653,7 @@ window.magnetPhysics = (() => {
       restore({ poses, bonds: kept, floating }) {
         this.release();
         bodies.slice(0, built).forEach((i, n) => {
+          rouse(i); i.box = null;
           i.b.setTranslation(xyz(poses[n].x), true); i.b.setRotation(poses[n].turn, true);
           i.b.setLinvel(xyz([0, 0, 0]), true); i.b.setAngvel(xyz([0, 0, 0]), true);
         });
@@ -580,7 +672,7 @@ window.magnetPhysics = (() => {
          The friend comes after the last tile. */
       grab(n, point, from, way) {
         const leaving = hand?.floating && hand.a === bodies[n] && hand.leaving && { at: point, until: ticks + LEAVING.time / STEP };
-        this.release();
+        this.release(); rouse(bodies[n]);
         hand = hold(bodies[n], null, point, HAND.strength * Math.max(1, bodies[n].mass), GRIP);
         const depth = dot(sub(point, from), way);
         Object.assign(hand, { from, way, depth, goal: depth, finger: { from, way }, spot: point, point: hand.la, arm: sub(point, bodies[n].x), speed: 0, angle: bodies[n].M, twist: [0, 0, 0], leaving });
@@ -638,10 +730,8 @@ window.magnetPhysics = (() => {
         const g = guests.get(id); if (!g?.item) return null;
         const turn = g.b.rotation(); return { at: add(list(g.b.translation()), column(turned(turn), 1), -g.up), middle: list(g.b.translation()), turn, still: hand?.a === g.item ? 0 : g.calm, careful: g.careful };
       },
-      /* The hand takes a guest. While it is carried it passes by the tiles, instead of dragging them along. */
-      grabGuest(id, point, from, way) { const g = guests.get(id); if (!g) return; loosen(g); burden(g, GUEST.mass); g.careful = false; g.c.setCollisionGroups(group(TOY, GROUND)); this.grab(bodies.indexOf(g.item), point, from, way); },
-      /* Out of the hand, at this speed. */
-      hurl(id, speed) { const g = guests.get(id); if (!g?.item) return; this.release(); g.careful = false; burden(g, GUEST.heavy); g.b.setLinvel(xyz(clamp(speed, GUEST.throw)), true); wake(); },
+      /* The hand takes a guest, as it takes the friend. */
+      grabGuest(id, point, from, way) { const g = guests.get(id); if (!g) return; loosen(g); burden(g, GUEST.heavy); g.careful = false; this.grab(bodies.indexOf(g.item), point, from, way); },
       loosen(id, speed) { const g = guests.get(id); if (g) loosen(g, speed); },
       /* It walks by itself again. */
       settle(id) {
@@ -654,13 +744,13 @@ window.magnetPhysics = (() => {
       /* gently: a guest in the hand is put down, not thrown. */
       release(gently = false) {
         if (hand?.a.guest) {
-          const { b, guest } = hand.a, v = clamp(list(b.linvel()), GUEST.throw); guest.careful = gently || length(v) < GUEST.gentle; guest.c.setCollisionGroups(group(TOY, CORE | TOY | GROUND));
+          const { b, guest } = hand.a, v = clamp(list(b.linvel()), GUEST.throw); guest.careful = gently || length(v) < GUEST.gentle;
           b.setLinvel(xyz(guest.careful ? [0, Math.min(0, v[1]), 0] : v), true);
         }
         hand?.a.b.setAngularDamping(hand.a.guest ? GUEST.roll : AIR.turn); slip(false); hand = null; pulls = []; steady(); wake();
       },
       poke(n, point, way, speed = 22) {
-        const i = bodies[n];
+        const i = bodies[n]; rouse(i);
         i.b.applyImpulseAtPoint(xyz(add([0, 0, 0], way, speed * i.mass)), xyz(point), true); wake();
       },
       free() { world.free(); }

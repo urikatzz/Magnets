@@ -1,7 +1,7 @@
-/* The little animals: what each one looks like. Every toy is made of round shapes, melted into one mesh,
+/* The little toys: what each one looks like. Every toy is made of round shapes, melted into one mesh,
    so a whole group of them stays light enough for a phone. They look along +z and stand on y = 0. */
 window.toyModels = G => {
-  const SIZE = { round: .43, tall: .92, giraffe: 1.2 };   // no toy is wider (from its middle) or taller than this
+  const SIZE = { round: .43, tall: .92, giraffe: 1.2, flamingo: 1.1, rocket: 1.05 };   // no toy is wider (from its middle) or taller than this
   const BLACK = '#15121a', WHITE = '#ffffff', PI = Math.PI;
 
   /* ---------- Clay: collects shapes with a colour on every point ---------- */
@@ -27,8 +27,20 @@ window.toyModels = G => {
     static place(x, y, z, turn = [0, 0, 0], size = [1, 1, 1]) {
       return new G.Matrix4().compose(new G.Vector3(x, y, z), new G.Quaternion().setFromEuler(new G.Euler(...turn)), new G.Vector3(...size));
     }
-    ball(paint, x, y, z, a, b = a, c = a, turn) { return this.add(new G.SphereGeometry(1, a > .12 ? 26 : 12, a > .12 ? 18 : 9), paint, Clay.place(x, y, z, turn, [a, b, c])); }
+    ball(paint, x, y, z, a, b = a, c = a, turn) { return this.add(new G.SphereGeometry(1, a > .12 ? 20 : 10, a > .12 ? 14 : 7), paint, Clay.place(x, y, z, turn, [a, b, c])); }
     cone(paint, x, y, z, r, h, turn) { return this.add(new G.ConeGeometry(r, h, 14, 1), paint, Clay.place(x, y, z, turn)); }
+    /* A block with soft edges: a ball, blown up into its corners. */
+    block(paint, x, y, z, a, b, c, turn) {
+      const shape = new G.SphereGeometry(1, 24, 16), p = shape.attributes.position, n = shape.attributes.normal, bend = (v, k) => Math.sign(v) * Math.abs(v) ** k;
+      for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)]; p.setXYZ(i, ...v.map(q => bend(q, .3))); n.setXYZ(i, ...v.map(q => bend(q, 1.7))); }
+      return this.add(shape, paint, Clay.place(x, y, z, turn, [a, b, c]));
+    }
+    /* A wheel at the side of something, or any other short round thing. */
+    wheel(x, y, z, r, hub = '#e8ecf2', wide = .09, turn = [0, 0, PI / 2], paint = '#26262d') {
+      this.add(new G.CylinderGeometry(r, r, wide, 20), paint, Clay.place(x, y, z, turn));
+      return hub ? this.ball(hub, x + Math.sign(x) * wide * .4, y, z, wide * .35, r * .5, r * .5) : this;
+    }
+    ring(paint, x, y, z, r, thick) { return this.add(new G.TorusGeometry(r, thick, 8, 20), paint, Clay.place(x, y, z, [PI / 2, 0, 0])); }
     /* A soft tube through some points, getting thinner or thicker on the way, with round ends. */
     tube(paint, line, from, to = from) {
       const path = new G.CatmullRomCurve3(line.map(v => new G.Vector3(...v))), steps = Math.max(14, line.length * 2), around = 12, { normals: N, binormals: B } = path.computeFrenetFrames(steps);
@@ -64,6 +76,9 @@ window.toyModels = G => {
         this.ball(WHITE, x + dx + r * .3, y + r * .45, z + dz + r * .82, r * .3);
       });
     }
+    /* One eye that looks straight ahead, for faces that are not a head. */
+    eye(x, y, z, r, white = WHITE) { return this.ball(white, x, y, z, r, r, r * .6).ball(BLACK, x, y, z + r * .42, r * .58, r * .62, r * .3).ball(WHITE, x + r * .2, y + r * .25, z + r * .68, r * .18); }
+    smile(x, y, z, w, paint = BLACK) { return this.tube(paint, [[x - w, y + w * .35, z - w * .12], [x, y - w * .2, z], [x + w, y + w * .35, z - w * .12]], .013); }
     /* Smiling closed eyes: little arches. */
     smiling(h, { side = .45, up = .12, w = .06 } = {}) {
       return this.both(s => { const [x, y, z] = Clay.on(h, s * side, up, 1.0); this.tube(BLACK, [[x - w, y - w * .3, z], [x, y + w * .5, z + .012], [x + w, y - w * .3, z]], .013); });
@@ -253,6 +268,93 @@ window.toyModels = G => {
     },
     parrot(c) {
       const h = bird(c, ['#2b9b46', '#e8322f'], '#ffd23a', head(.72, .13, .23)); c.both(s => c.ball('#2f73d8', s * .29, .36, -.12, .07, .13, .25, [.5, 0, 0]).ball('#ffd23a', s * .3, .43, -.02, .06, .07, .11, [.4, 0, 0]).ball(WHITE, s * .15, .74, .26, .075, .075, .05)).eyes(h, { side: .74, up: .16, r: .042 }).tube('#2f73d8', [[0, .3, -.34], [0, .18, -.62]], .08, .04).tube('#e8322f', [[0, .93, .1], [0, 1.04, .02], [0, 1.02, -.08]], .045, .02);
+    },
+    /* ---------- Not animals, but they walk and talk just the same ---------- */
+    robot(c) {
+      const g = '#8fb4c9', d = '#4b6b82', o = '#ff8a2b'; c.block(g, 0, .38, 0, .21, .18, .15).block(d, 0, .4, .13, .13, .09, .04).block(g, 0, .74, .01, .21, .15, .16).block('#20343f', 0, .75, .14, .165, .085, .05).both(s => c.eye(s * .075, .755, .185, .045, '#7ff4ff')
+        .ball(d, s * .23, .74, 0, .045).tube(d, [[s * .2, .46, 0], [s * .31, .36, .04], [s * .29, .24, .12]], .045).ball(o, s * .29, .22, .13, .065).block(d, s * .11, .09, .03, .085, .085, .13)).tube(d, [[0, .86, 0], [0, .98, 0]], .018).ball('#ff4d4d', 0, 1, 0, .05);
+      for (const [i, p] of ['#ff5a5a', '#ffd23a', '#5fd36b'].entries()) c.ball(p, (i - 1) * .075, .4, .17, .026);
+    },
+    car(c) {
+      const r = '#e9382e'; c.block(r, 0, .25, 0, .25, .12, .42).block('#bfe6ff', 0, .43, -.06, .19, .12, .2).block(r, 0, .53, -.06, .18, .03, .19); c.both(s => { for (const z of [.24, -.25]) c.wheel(s * .23, .12, z, .12); c.eye(s * .13, .29, .4, .065); }).smile(0, .19, .425, .08);
+    },
+    bus(c) {
+      const y = '#ffc21a'; c.block(y, 0, .42, 0, .23, .3, .42).block('#fff4d0', 0, .71, 0, .2, .025, .38).block('#8fd3ff', 0, .57, .4, .17, .09, .03).both(s => { for (const z of [.22, 0, -.22]) c.block('#8fd3ff', s * .22, .55, z, .02, .08, .08); for (const z of [.24, -.25]) c.wheel(s * .22, .12, z, .12); c.eye(s * .12, .36, .415, .06); }).smile(0, .25, .425, .075);
+    },
+    train(c) {
+      const g = '#2f9e57', r = '#d83a2e', y = '#ffd23a'; c.block(r, 0, .2, 0, .2, .05, .42).tube(g, [[0, .4, -.1], [0, .4, .26]], .18).block(r, 0, .5, -.27, .2, .26, .14).block('#20343f', 0, .6, -.125, .13, .07, .02).block(g, 0, .77, -.27, .23, .03, .17).tube('#20343f', [[0, .54, .22], [0, .74, .22]], .05, .075).ball(y, 0, .58, .04, .07)
+        .ball('#ffe6c9', 0, .4, .37, .165, .165, .08).both(s => { for (const z of [.26, .02, -.24]) c.wheel(s * .19, .1, z, .1, y); c.eye(s * .06, .44, .435, .042); }).smile(0, .355, .445, .06);
+    },
+    plane(c) {
+      const b = '#2e8be6', w = '#fdfdf8', y = '#ffc21a'; c.ball([w, b], 0, .38, 0, .2, .2, .44).block(y, 0, .36, .04, .45, .03, .13).block(y, 0, .46, -.36, .19, .022, .075).block(b, 0, .55, -.38, .022, .12, .08).block('#bfe6ff', 0, .54, .1, .1, .06, .13).ball(y, 0, .36, .44, .055).block('#5b4634', 0, .36, .47, .19, .028, .014, [0, 0, .6]);
+      c.both(s => c.eye(s * .1, .44, .36, .055).tube(w, [[s * .1, .24, .1], [s * .13, .1, .12]], .025).wheel(s * .14, .075, .12, .075)).wheel(0, .06, -.32, .06);
+    },
+    rocket(c) {
+      const w = '#fbfbf7', r = '#ee3b35'; c.ball(w, 0, .56, 0, .23, .42, .23).ball(r, 0, .86, 0, .145, .19, .145).cone('#ffb01f', 0, .12, 0, .13, .24, [PI, 0, 0]).block('#7b8794', 0, .2, 0, .13, .04, .13);
+      for (const a of [0, 2.1, 4.2]) c.ball(r, Math.sin(a) * .22, .24, Math.cos(a) * -.22, .045, .2, .13, [.35, -a, 0]); c.both(s => c.eye(s * .085, .6, .215, .062)).smile(0, .49, .225, .06).cheeks('#ffb3a8', { y: .53, z: 0, r: [.23, .4, .23] }, .8, .02, .035);
+    },
+    alien(c) {
+      const g = '#7ed957', h = head(.68, 0, .26, .24, .22); c.ball('#a7b4c4', 0, .2, 0, .44, .1, .44).ball('#6d7c90', 0, .15, 0, .3, .09, .3); for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI; c.ball(i % 2 ? '#ffd23a' : '#ff5fa2', Math.sin(a) * .37, .235, Math.cos(a) * .37, .045); }
+      c.ball(g, 0, .38, 0, .15, .18, .13).head(g, h).both(s => c.ball(BLACK, s * .115, .7, .185, .075, .1, .05, [0, 0, s * .35]).ball(WHITE, s * .13, .745, .235, .022).tube(g, [[s * .08, .88, 0], [s * .14, 1.02, .02]], .018).ball('#ff5fa2', s * .14, 1.04, .02, .042).tube(g, [[s * .12, .42, .04], [s * .24, .36, .12]], .04, .035)).smile(0, .575, .205, .05);
+    },
+    snowman(c) {
+      const w = '#fbfdff', h = head(.74, 0, .2); c.ball(w, 0, .25, 0, .3, .27, .29).ball(w, 0, .5, 0, .23).head(w, h).eyes(h, { side: .38, up: .18, r: .03 }).cone('#ff8a1f', 0, .73, .28, .04, .19, [PI / 2, 0, 0]).smile(0, .665, .19, .065).ring('#e0372f', 0, .6, 0, .16, .045).tube('#e0372f', [[.1, .58, .15], [.13, .42, .23]], .045, .05);
+      c.wheel(0, .91, 0, .21, null, .03, [0, 0, 0]).wheel(0, 1.0, 0, .135, null, .17, [0, 0, 0]).both(s => c.tube('#7a5230', [[s * .2, .52, .02], [s * .38, .64, .06]], .02, .015)); for (const y of [.55, .45, .32]) c.ball(BLACK, 0, y, y > .4 ? .225 : .28, .026);
+    },
+    astronaut(c) {
+      const w = '#f4f6fa', b = '#3c7de0'; c.block('#c3cad6', 0, .42, -.2, .18, .17, .08).ball(w, 0, .36, 0, .24, .25, .2).both(s => c.tube(w, [[s * .12, .2, .02], [s * .13, .09, .04]], .1, .095).ball(b, s * .13, .05, .07, .1, .06, .13).tube(w, [[s * .2, .46, 0], [s * .32, .36, .1]], .085, .07).ball(b, s * .33, .34, .12, .075));
+      c.ball(w, 0, .74, 0, .28, .26, .26).ball('#ffd9b5', 0, .74, .1, .2, .17, .175).both(s => c.eye(s * .075, .76, .265, .036)).smile(0, .695, .275, .045).block(b, 0, .4, .19, .08, .05, .025).ball('#ff5a4d', .2, .95, 0, .035);
+    },
+    gingerbread(c) {
+      const b = '#c07a3a', i = '#fff6e6', h = head(.72, 0, .24, .22, .12); c.ball(b, 0, .4, 0, .2, .22, .1).head(b, h).both(s => c.tube(b, [[s * .12, .48, 0], [s * .34, .56, 0]], .09, .085).tube(b, [[s * .09, .26, 0], [s * .16, .085, 0]], .1, .085).tube(i, [[s * .3, .64, .05], [s * .35, .56, .08], [s * .33, .48, .05]], .014).tube(i, [[s * .08, .12, .075], [s * .16, .15, .09], [s * .24, .12, .06]], .014).ball(BLACK, s * .085, .76, .11, .032));
+      c.smile(0, .67, .118, .075, i); for (const [y, p] of [[.5, '#e0372f'], [.39, '#3fae55'], [.28, '#3c7de0']]) c.ball(p, 0, y, .095, .032); c.cheeks('#f2a07a', h, .75, -.15, .035);
+    },
+    ghost(c) {
+      const w = '#f3f1ff', h = head(.56, 0, .32, .36, .3); c.head(w, h).ball(w, 0, .32, 0, .335, .26, .315); for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI; c.ball(w, Math.sin(a) * .25, .11, Math.cos(a) * .24, .105); }
+      c.both(s => c.ball(BLACK, s * .1, .64, .275, .042, .065, .03).ball(WHITE, s * .085, .665, .305, .015).ball(w, s * .34, .44, .1, .1, .07, .08, [0, 0, s * .5])).ball('#4b3f66', 0, .5, .295, .04, .05, .025).cheeks('#ffb7cf', h, .62, -.05, .045);
+    },
+    dragon(c) {
+      const h = upright(c, ['#b9e87a', '#22a06b'], '#fbe9a0'); c.eyes(h, { side: .7, up: .25, r: .045 }).both(s => c.ball('#ff8a3c', s * .3, .62, -.22, .2, .16, .025, [0, s * .7, s * .5]).cone('#fff0c4', s * .1, 1.05, .05, .04, .18, [-.4, 0, -s * .25]).ball(BLACK, s * .06, .82, .415, .014)).ball('#b9e87a', 0, .76, .33, .16, .1, .12);
+      for (let i = 0; i < 6; i++) c.cone('#ff8a3c', 0, .9 - i * .125, -.16 - Math.sin(i / 5 * 2.2) * .17, .05, .12, [-1.1, 0, 0]); c.cone('#ff8a3c', 0, .24, -.74, .07, .14, [-.6, 0, 0]);
+    },
+    babyUnicorn(c) {
+      const w = '#fdf9ff', h = standing(c, w, head(.72, .28, .23, .24, .23)), mane = ['#ff7fb0', '#ffb347', '#ffe45c', '#7fdc8a', '#6fb8ff', '#b78cff']; c.ball('#ffd7e6', 0, .63, .46, .12, .1, .09).both(s => c.ball('#d98fae', s * .045, .65, .545, .013).ball(w, s * .16, .95, .22, .05, .1, .04)).smiling(h, { side: .6, up: .12 }).cone('#ffd23a', 0, 1.03, .36, .055, .26, [.3, 0, 0]);
+      mane.forEach((p, i) => c.ball(p, (i % 2 - .5) * .08, .97 - i * .08, .22 - i * .06, .095, .085, .09)); mane.slice(0, 4).forEach((p, i) => c.ball(p, 0, .5 - i * .08, -.45 - Math.sin(i) * .07, .08));
+    },
+    star(c) {
+      const y = '#ffd12e'; c.ball(y, 0, .46, 0, .22, .22, .13); for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI; c.tube(y, [[Math.sin(a) * .08, .46 + Math.cos(a) * .08, 0], [Math.sin(a) * .37, .46 + Math.cos(a) * .37, 0]], .135, .055); }
+      c.both(s => c.eye(s * .08, .5, .125, .045)).smile(0, .42, .135, .06, '#7a4a12').cheeks('#ff9d5c', { y: .45, z: 0, r: [.2, .2, .13] }, .9, 0, .035);
+    },
+    mushroom(c) {
+      const r = '#e5362f', l = '#fff1d9'; c.ball(l, 0, .26, 0, .22, .27, .21).ball(r, 0, .58, 0, .42, .26, .42).ball('#ffe3c0', 0, .5, 0, .37, .09, .37); for (const [a, u] of [[0, .75], [1.3, .55], [2.5, .7], [3.7, .5], [4.9, .7], [.4, 1.45], [.75, .3], [-.65, .3]]) c.ball(WHITE, ...Clay.on({ y: .58, z: 0, r: [.42, .26, .42] }, a, u, .97), .07, .045, .07);
+      c.both(s => c.eye(s * .08, .3, .19, .04).ball(l, s * .11, .05, .08, .09, .05, .12)).smile(0, .22, .205, .05).cheeks('#ffb09c', { y: .26, z: 0, r: [.22, .27, .21] }, .8, -.1, .035);
+    },
+    cactus(c) {
+      const g = '#3fae55', d = '#8ed89b'; c.wheel(0, .13, 0, .2, null, .24, [0, 0, 0], '#d9713c').wheel(0, .25, 0, .23, null, .07, [0, 0, 0], '#e8854c').ball(g, 0, .6, 0, .19, .38, .18).tube(g, [[-.15, .5, 0], [-.33, .52, 0], [-.33, .72, 0]], .07).tube(g, [[.15, .6, 0], [.31, .62, 0], [.31, .8, 0]], .065);
+      c.both(s => c.eye(s * .07, .68, .155, .042)).smile(0, .58, .178, .055).ball('#ff6fa5', .06, .98, 0, .07, .045, .07).ball('#ffd23a', .06, 1.015, 0, .03); for (const [a, u] of [[1.1, .1], [-1.1, .3], [1.2, .7], [-.9, -.3], [2.4, .3], [-2.6, .1], [3.1, .6]]) c.ball(d, ...Clay.on({ y: .6, z: 0, r: [.19, .38, .18] }, a, u, 1), .018);
+    },
+    /* ---------- And more animals ---------- */
+    chick(c) { const y = '#ffe14d', h = chubby(c, y, '#ff9a2b'); c.eyes(h, { side: .36, up: .22, r: .05 }).cone('#ff8a1f', 0, .46, .46, .065, .13, [PI / 2, 0, 0]).cheeks('#ffb347', h, .7, .02, .06).both(s => c.ball('#ffd12e', s * .43, .42, -.02, .08, .16, .17, [0, 0, s * .3])); for (const s of [-1, 0, 1]) c.tube(y, [[0, .86, 0], [s * .07, .98, -.02]], .025, .012); },
+    mouse(c) { const g = '#a9adb8', h = sitting(c, g, '#e4e6ec', head(.66, .1, .25, .22, .26)); c.roundEars(g, '#f7b3c2', h, { r: .16, side: .9, up: .8 }).eyes(h, { side: .5, up: .15 }).nose('#f77f92', h, -.05, .034, 1.05).both(s => { for (const u of [-.03, .04]) c.tube('#6d717c', [[s * .1, .63 + u, .32], [s * .27, .64 + u * 2.2, .3]], .007); }).tube('#f0a3b2', [[0, .08, -.24], [.2, .06, -.38], [.38, .12, -.3]], .03, .015); },
+    zebra(c) {
+      const w = '#fbfaf5', k = '#28262c', h = standing(c, w, head(.74, .28, .22, .24, .23), { toes: k }); c.ball(k, 0, .66, .48, .115, .095, .09).both(s => c.ball(w, s * .15, .98, .22, .05, .11, .04).ball(WHITE, s * .045, .69, .562, .013)).eyes(h, { side: .68, up: .14 });
+      for (let i = 0; i < 6; i++) c.ball(k, 0, 1 - i * .085, .3 - i * .085, .04, .075, .08); for (const z of [.14, 0, -.14, -.28]) c.both(s => { const q = Math.sqrt(1 - ((z + .06) / .38) ** 2), line = [.95, .45, -.05].map(a => [s * Math.cos(a) * .272 * q, .4 + Math.sin(a) * .262 * q, z]); c.tube(k, line, .026, .012); }); c.tube(k, [[0, .5, -.42], [0, .34, -.5]], .025, .05);
+    },
+    flamingo(c) {
+      const p = '#ff8fb3', d = '#f2638f'; c.ball(p, 0, .52, -.06, .2, .18, .28).both(s => c.ball(d, s * .17, .55, -.12, .06, .13, .22, [.3, 0, 0]).tube('#f2638f', [[s * .07, .42, -.04], [s * .07, .22, -.01], [s * .07, .04, 0]], .022).ball(d, s * .07, .03, .05, .055, .025, .09)).tube(p, [[0, .56, .14], [0, .72, .32], [0, .92, .22], [0, 1.06, .24]], .075, .06);
+      const h = head(1.1, .28, .11, .105, .125); c.head(p, h).eyes(h, { side: .85, up: .2, r: .026 }).tube(['#2b2730', '#fff1e4'], [[0, 1.09, .38], [0, 1.06, .48], [0, .98, .5]], .045, .025);
+    },
+    butterfly(c) {
+      const k = '#4b3a63', h = head(.6, .1, .16); c.tube(k, [[0, .12, -.1], [0, .5, .02]], .06, .09).head('#ffd9b5', h).eyes(h, { side: .42, up: .1, r: .032 }).smile(0, .545, .245, .04).both(s => c.ball('#ff7fb0', s * .25, .62, -.08, .2, .22, .03, [0, s * .3, -s * .4]).ball('#ffe45c', s * .27, .64, -.045, .1, .12, .02, [0, s * .3, -s * .4]).ball('#6fb8ff', s * .2, .3, -.09, .15, .16, .03, [0, s * .3, s * .3]).ball(WHITE, s * .21, .3, -.055, .07, .075, .02, [0, s * .3, s * .3])
+        .tube(k, [[s * .05, .74, .1], [s * .13, .9, .14]], .012).ball('#ff7fb0', s * .135, .92, .145, .034));
+    },
+    bat(c) { const p = '#6a4fa0', l = '#a98be0', h = head(.5, .02, .27, .27, .25); c.head(p, h).ball(l, 0, .42, .14, .17, .16, .14).pointedEars(p, l, h, { x: .6, r: .12, tall: .28 }).eyes(h, { side: .42, up: .18, r: .036, white: .07 }).both(s => c.ball(p, s * .36, .52, -.06, .2, .15, .03, [0, s * .4, s * .45]).ball(l, s * .35, .5, -.03, .13, .09, .02, [0, s * .4, s * .45]).ball(p, s * .1, .2, .06, .065, .05, .09).cone(WHITE, s * .045, .4, .275, .017, .055, [PI, 0, 0])).smile(0, .43, .275, .07); },
+    dolphin(c) {
+      const b = '#5aa9e0', l = '#e6f4ff', h = head(.42, .1, .26, .26, .34); c.head(b, h).ball(l, 0, .32, .12, .21, .18, .3).tube(b, [[0, .42, -.1], [0, .36, -.4], [0, .46, -.62]], .22, .05).ball(b, 0, .33, .46, .1, .06, .14).ball(b, 0, .72, -.06, .035, .13, .11, [-.5, 0, 0]).eyes(h, { side: .75, up: .12, r: .036 }).both(s => c.ball(b, s * .27, .24, .06, .16, .035, .09, [0, s * .5, -s * .5]).ball(b, s * .12, .49, -.66, .14, .035, .09, [0, -s * .5, s * .15])).smile(0, .335, .59, .05);
+    },
+    fish(c) {
+      const o = '#ff7a1f', w = '#fffaf2', at = (z, r) => { const q = Math.sqrt(Math.max(.02, 1 - (z / .38) ** 2)), ring = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * 2 * PI; ring.push([Math.sin(a) * .225 * q, .42 + Math.cos(a) * .305 * q, z]); } c.tube(w, ring, r); };
+      c.ball(o, 0, .42, 0, .22, .3, .38); at(.12, .035); at(-.14, .03); c.ball(o, 0, .43, -.44, .035, .2, .12).ball('#c94f0c', 0, .74, -.04, .03, .1, .2).both(s => c.ball('#ff9a4d', s * .25, .36, -.02, .13, .03, .1, [0, s * .4, -s * .7]).eye(s * .12, .52, .3, .062).ball(o, s * .08, .09, .04, .07, .06, .1)).smile(0, .36, .365, .05);
     }
   };
 
