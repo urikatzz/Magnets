@@ -487,8 +487,8 @@ dialog.detail{width:840px}
 </dialog>
 <script src="builds/shapes.js?v=1"></script>
 <script src="builds/dreidel.js?v=2"></script>
-<script src="builds/videos.js?v=6"></script>
-<script src="builds/booklet.js?v=1"></script>
+<script src="builds/videos.js?v=7"></script>
+<script src="builds/booklet.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id), H=Math.sqrt(3), R=Math.PI/180;
@@ -654,7 +654,7 @@ function parts(byShape){
 const count=n=>n+(n===1?' magnet':' magnets');
 
 /* A flat build is drawn from its tiles; a 3D build shows its photo. */
-const shot=b=>b.d3?`<img src="${esc(b.img||'thumbs/'+b.id+'.webp')}" alt="" loading="lazy" width="480" height="360">`:pic(b.ps);
+const shot=b=>b.d3?`<img src="${esc(b.img||'thumbs/'+b.id+'.webp?v=3')}" alt="" loading="lazy" width="480" height="360">`:pic(b.ps);
 const glyph=id=>`<svg class="glyph" aria-hidden="true"><use href="#${id}"/></svg>`;
 const magnets=n=>`<span class="amount"><img src="ui/magnet.svg" alt="">${count(n)}</span>`;
 const card=b=>`<button class="card" data-b="${esc(b.id)}">

@@ -251,7 +251,7 @@ window.videoBuilds = ({ thru, v3, shapes }) => {
 
   const build = (id, name, ps, more) => ({ id, name, d3: 1, ps, ...more });
   return [
-    build('dreidel', 'Dreidel', window.magnetDreidel.tiles(thru), { a: .45, e: .3, spins: 1, img: 'thumbs/dreidel.webp?v=2', note: 'A real one falls over, so hold it by the point.' }),
+    build('dreidel', 'Dreidel', window.magnetDreidel.tiles(thru), { a: .45, e: .3, spins: 1, note: 'A real one falls over, so hold it by the point.' }),
     build('royal', 'Royal Castle', royalCastle(), { a: .42, e: .42 }),
     build('train', 'Steam Train', steamTrain(), { a: -.4, e: .26 }), build('dinos', 'Dinosaur Family', dinosaurs(), { a: .35, e: .22 }),
     build('ship', 'Pirate Ship', pirateShip(), { a: -.55, e: .36 }), build('launch', 'Rocket Launch', rocketLaunch(), { a: .5, e: .22 }),

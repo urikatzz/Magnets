@@ -16,7 +16,7 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `ui/`: the title, magnet icon and castle artwork for wide and narrow screens
 - `tiles/`: one picture per shape and color, the floor and the grass. `all.js` holds copies of the same pictures, used when the browser will not hand the files to WebGL
 - `builds/shapes.js`: words for building with tiles (walls, rooms, roofs, folding screens), shared by the 3D builds
-- `builds/booklet.js`: the 41 models from the booklet that comes with the real set
+- `builds/booklet.js`: the 41 models from the booklet that comes with the real set. The 3D ones have extra tiles at the back, so they stand by themselves and survive a gentle push with Physics on
 - `builds/dreidel.js`: the dreidel: its tiles, and how it spins and falls
 - `builds/videos.js`: 16 ready 3D builds copied from building videos, such as the Christmas tree and the car garage, and five big ones of our own: the Royal Castle, the Pirate Ship, the Rocket Launch, the Steam Train and the Dinosaur Family
 - `thumbs/`: pictures of the ready 3D builds
