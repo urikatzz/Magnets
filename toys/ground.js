@@ -1,10 +1,13 @@
 /* Where little toys can walk: a map of the floor, and one of every storey of the build: each height where tiles lie level.
+   Sloping tiles are for the cars: toys/roads.js finds their way down, and here it is kept free of others.
    Only sums, no drawing. Points are [x, z] on a storey; a tile is a list of its corners in the room. */
 window.toyGround = (() => {
   const TOY = .46, STEP = .2, HEAD = 1.15;          // how much room a toy needs around its middle, what it steps over, where its head ends
   const THICK = .07, CELL = .22, BORDER = 3.2;      // half a tile, size of one square of the map, floor around the build that is used
   const LEVEL = .18, FOOT = .22, SEAM = .06;        // how crooked a tile may lie and still be a floor, how far a toy stays from an edge it could fall off, how far tiles of one floor may be apart
   const LEAP = { most: 4.7, over: .5, near: .85, far: 1.75 };   // how high a toy can jump to another storey, how much higher it goes on the way, how far it jumps
+  const VAULT = { over: [.6, 1.7, 2.8, 4], near: .9, far: 2.9, tight: .3 };   // the big jump of a car to the start of a road, at any height: how far over it, from how far, and how close to a wall it may land
+  const LANE = .8;                                  // nobody stands this close to the middle of a road
   const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
   /* The part of a flat shape between two heights. */
@@ -34,6 +37,9 @@ window.toyGround = (() => {
   const touches = (x, z, f, by) => { const [[x0, x1], [z0, z1]] = f.box ??= box(f.line); return x > x0 - by && x < x1 + by && z > z0 - by && z < z1 + by && distance(x, z, f) <= by; };
   const crosses = (p, q, a, b) => { const s = (o, u, v) => (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0]); return s(p, q, a) * s(p, q, b) < 0 && s(a, b, p) * s(a, b, q) < 0; };
 
+  let paving;  // toys/roads.js, once it is needed
+  const pave = shapes => (paving ??= window.toyRoads({ slice, hull, distance, touches, THICK })).create(shapes);
+
   /* One height to walk on. The lowest is the floor of the room, which is everywhere; the others are only where their tiles are. */
   class Storey {
     constructor(y, floors, shapes, posts, area) {
@@ -45,6 +51,13 @@ window.toyGround = (() => {
       this.wide = Math.ceil((area[0][1] - area[0][0] + 2 * border) / CELL); this.deep = Math.ceil((area[1][1] - area[1][0] + 2 * border) / CELL);
       this.#draw(); this.#join();
     }
+    /* Cars drive here: others may cross, but nobody stops. */
+    reserve(points) {
+      if (points.length) this.open = this.open.filter(i => { const [x, z] = this.#at(i); return points.every(p => Math.hypot(p[0] - x, p[1] - z) >= LANE); });
+      this.byRoom = null;
+    }
+    /* Can somebody walk from here to the edge of the map, where nothing is built? */
+    outside(x, z) { return !this.upper && this.roomOf(x, z) === this.room[0]; }
     get upper() { return this.y > 0; }
     #at = i => [this.from[0] + (i % this.wide + .5) * CELL, this.from[1] + (Math.floor(i / this.wide) + .5) * CELL];
     #cell(x, z) { const c = Math.floor((x - this.from[0]) / CELL), r = Math.floor((z - this.from[1]) / CELL); return c < 0 || r < 0 || c >= this.wide || r >= this.deep ? -1 : r * this.wide + c; }
@@ -132,11 +145,11 @@ window.toyGround = (() => {
       return out.length ? out : [points[0]];
     }
     #onMap(p) { const i = this.#cell(...p); return i >= 0 && !this.taken[i] ? p : this.nearest(...p) ?? p; }
-    straight(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / .12)); for (let k = 0; k <= n; k++) if (!this.clear(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .06)) return false; return true; }
+    straight(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / .12)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (!this.clear(x, z, .06)) return false; } return true; }
   }
 
   class Ground {
-    #shapes; #leaps = new Map(); #missed = new Map();
+    #shapes; #paved; #leaps = new Map(); #missed = new Map();
     /* shapes: every tile as its corners in the room; a tile with a notch comes as its separate parts. posts: round things, such as the unicorn. */
     constructor(shapes, posts = []) {
       this.#shapes = shapes;
@@ -147,16 +160,25 @@ window.toyGround = (() => {
       const storeys = [{ y: 0, floors: flat.filter(f => f.top - THICK < STEP) }];
       for (const f of flat.filter(f => f.top - THICK >= STEP).sort((a, b) => a.low - b.low)) { const last = storeys.at(-1); if (last.y && f.low - last.y < LEVEL) last.floors.push(f); else storeys.push({ y: f.low, floors: [f] }); }
       this.storeys = storeys.map(({ y, floors }) => new Storey(y, floors, shapes, y ? [] : posts, y ? area(floors) : [span(xs), span(zs)])).filter(s => !s.upper || s.open.length);
+      this.#paved = pave(shapes); this.roads = this.#paved.list;
+      for (const r of this.roads) r.closed = this.#closed(r);
+      for (const s of this.storeys) s.reserve(this.roads.flatMap(r => r.frames.filter((f, i) => !f.air && i % 4 === 0 && Math.abs(f.y - s.y) < .5).map(f => f.at)));
     }
+    /* Does a ride end where there is no way out? Then the car can only drive back up. */
+    #closed({ frames, falls }) { const f = frames.at(-1); if (!f || falls) return false; const s = this.under(...f.at, f.y); return s.upper || !s.outside(...f.at); }
+    /* A ride from anywhere on a ramp, see toys/roads.js. */
+    drive(from) { const ride = this.#paved.drive(from); ride.closed = this.#closed(ride); return ride; }
+    slopes(x, z, y) { return this.#paved.slopes(x, z, y); }
     get floor() { return this.storeys[0]; }
     /* Where somebody at this height comes to stand. */
     under(x, z, y) { return this.storeys.findLast(s => s.y <= y + .35 && s.holds(x, z, 0)) ?? this.floor; }
     /* The same storey as before the tiles moved a little, or null. */
     same(old) { return !old.upper ? this.floor : this.storeys.find(s => s.upper && Math.abs(s.y - old.y) < .35) ?? null; }
+    /* What stands between two heights, as walls. */
+    #cut(from, to) { return this.#shapes.map(s => slice(s, from, to)).filter(q => q.length).map(q => ({ line: hull(q.map(v => [v[0], v[2]])) })); }
     #between(low, high) {
       const key = low.y + '|' + high.y; if (this.#leaps.has(key)) return this.#leaps.get(key);
-      const cut = (from, to) => this.#shapes.map(s => slice(s, from, to)).filter(q => q.length).map(q => ({ line: hull(q.map(v => [v[0], v[2]])) }));
-      const top = high.y + LEAP.over + HEAD, found = { shaft: cut(low.y + STEP, top), above: cut(high.y + STEP, top) };
+      const top = high.y + LEAP.over + HEAD, found = { shaft: this.#cut(low.y + STEP, top), above: this.#cut(high.y + STEP, top) };
       this.#leaps.set(key, found); return found;
     }
     /* A jump from the room somebody is in to another storey: where to start, and where to land. Nothing may be in the way:
@@ -174,6 +196,25 @@ window.toyGround = (() => {
         if (open) return from === low ? { start: l, end: u } : { start: u, end: l };
       }
       this.#missed.set(hopeless, (this.#missed.get(hopeless) ?? 0) + 1);
+      return null;
+    }
+    /* Where a car can start its big jump to the start of a road: straight up beside it, over whatever stands there, and down.
+       Gives the place, and how far over the start it has to go. Null when there is no such place. */
+    vault(pick, from, at, road, tries = 40) {
+      if (from.y > road.y + .4) return null;
+      const high = Math.max(from.y, road.y), room = from.roomOf(...at), [x, z] = road.at, free = (p, list, space = TOY + THICK - .08) => list.every(w => distance(...p, w) >= space);
+      for (const over of VAULT.over) {
+        const top = high + over + HEAD, key = ['road', from.y, x, z, road.y, room, over].join('|'); if (this.#missed.get(key) > 1) continue;
+        if (!this.#leaps.has(key)) this.#leaps.set(key, { shaft: this.#cut(from.y + STEP, top), above: this.#cut(high + over - STEP, top), down: this.#cut(high + .4, top) });
+        const { shaft, above, down } = this.#leaps.get(key); if (!free(road.at, down, VAULT.tight)) continue;
+        for (let k = 0; k < tries; k++) {
+          const a = pick() * 2 * Math.PI, d = VAULT.near + pick() * (VAULT.far - VAULT.near), l = [x + Math.cos(a) * d, z + Math.sin(a) * d];
+          if (!from.clear(...l) || from.roomOf(...l) !== room || this.under(...l, high) !== from || !free(l, shaft)) continue;
+          let open = true; for (let i = 1; i <= 8 && open; i++) open = free([l[0] + (x - l[0]) * i / 8, l[1] + (z - l[1]) * i / 8], above, i > 6 ? VAULT.tight : undefined);
+          if (open) return { from: l, over };
+        }
+        this.#missed.set(key, (this.#missed.get(key) ?? 0) + 1);
+      }
       return null;
     }
   }

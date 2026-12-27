@@ -1,12 +1,12 @@
 /* The little toys: what each one looks like. Every toy is made of round shapes, melted into one mesh,
-   so a whole group of them stays light enough for a phone. They look along +z and stand on y = 0. */
+   so a whole group of them stays light enough for a phone. Only the wheels of cars are apart, because they turn. They look along +z and stand on y = 0. */
 window.toyModels = G => {
   const SIZE = { round: .43, tall: .92, giraffe: 1.2, flamingo: 1.1, rocket: 1.05 };   // no toy is wider (from its middle) or taller than this
   const BLACK = '#15121a', WHITE = '#ffffff', PI = Math.PI;
 
   /* ---------- Clay: collects shapes with a colour on every point ---------- */
   class Clay {
-    constructor() { this.points = []; this.normals = []; this.colors = []; this.faces = []; }
+    constructor() { this.points = []; this.normals = []; this.colors = []; this.faces = []; this.axles = []; }
     /* paint is one colour, or two: [below, above], flowing into each other. */
     add(shape, paint, matrix) {
       shape.applyMatrix4(matrix);
@@ -40,6 +40,20 @@ window.toyModels = G => {
       this.add(new G.CylinderGeometry(r, r, wide, 20), paint, Clay.place(x, y, z, turn));
       return hub ? this.ball(hub, x + Math.sign(x) * wide * .4, y, z, wide * .35, r * .5, r * .5) : this;
     }
+    /* Two wheels that turn, x from the middle: they are a mesh of their own. The bolts show that they turn. */
+    axle(x, z, r = .12, { hub = '#eef1f6', wide = .1 } = {}) {
+      const clay = new Clay();
+      clay.both(s => {
+        clay.wheel(s * x, 0, 0, r, null, wide).add(new G.CylinderGeometry(r * .6, r * .6, .02, 18), hub, Clay.place(s * (x + wide / 2 + .004), 0, 0, [0, 0, PI / 2]));
+        for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI; clay.ball('#5a6272', s * (x + wide / 2 + .014), Math.cos(a) * r * .36, Math.sin(a) * r * .36, r * .13); }
+      });
+      this.axles.push({ clay, z, r, out: x + wide / 2 }); return this;
+    }
+    wheels(x = .2, front = .24, back = -.25, r = .12, look) { return this.axle(x, front, r, look).axle(x, back, r, look); }
+    /* The front of a car is a face: headlights for eyes, and a smile. */
+    grin(z, { eyes = .29, mouth = .19, wide = .13, r = .062 } = {}) { return this.both(s => this.eye(s * wide, eyes, z, r)).smile(0, mouth, z + .022, .075); }
+    /* A lamp on the roof, red and blue. */
+    siren(y, z) { return this.block('#e6eaf0', 0, y, z, .12, .018, .045).ball('#ff3340', -.06, y + .03, z, .052, .042, .045).ball('#2f7bff', .06, y + .03, z, .052, .042, .045); }
     ring(paint, x, y, z, r, thick) { return this.add(new G.TorusGeometry(r, thick, 8, 20), paint, Clay.place(x, y, z, [PI / 2, 0, 0])); }
     /* A soft tube through some points, getting thinner or thicker on the way, with round ends. */
     tube(paint, line, from, to = from) {
@@ -95,17 +109,23 @@ window.toyModels = G => {
       return this.both(s => { for (const z of [front, back]) { this.tube(paint, [[s * x, r, z], [s * x, tall, z]], r, r * .95); if (toes) for (const t of [-1, 0, 1]) this.ball(toes, s * x + t * r * .5, r * .45, z + r * .85, r * .28); } });
     }
     mesh(tallest) {
-      const g = new G.BufferGeometry(), set = (name, a) => g.setAttribute(name, new G.Float32BufferAttribute(a, 3));
-      set('position', this.points); set('normal', this.normals); set('color', this.colors); g.setIndex(this.faces);
+      const g = this.#shape();
       /* The middle of the toy goes to the middle of its place, so long animals do not have to be tiny. */
       let round = 0, tall = 0, back = 1e9, front = -1e9;
       for (let i = 2; i < this.points.length; i += 3) { back = Math.min(back, this.points[i]); front = Math.max(front, this.points[i]); }
-      g.translate(0, 0, -(back + front) / 2);
-      for (let i = 2; i < this.points.length; i += 3) this.points[i] -= (back + front) / 2;
+      for (const a of this.axles) { back = Math.min(back, a.z - a.r); front = Math.max(front, a.z + a.r); }
+      const middle = (back + front) / 2; g.translate(0, 0, -middle);
+      for (let i = 2; i < this.points.length; i += 3) this.points[i] -= middle;
       for (let i = 0; i < this.points.length; i += 3) { round = Math.max(round, Math.hypot(this.points[i], this.points[i + 2])); tall = Math.max(tall, this.points[i + 1]); }
-      g.scale(...Array(3).fill(Math.min(SIZE.round / round, tallest / tall)));
+      for (const a of this.axles) round = Math.max(round, Math.hypot(a.out, Math.abs(a.z - middle) + a.r));
+      const size = Math.min(SIZE.round / round, tallest / tall); g.scale(size, size, size);
       g.computeBoundingBox();
+      g.userData.axles = this.axles.map(a => ({ shape: a.clay.#shape().scale(size, size, size), y: a.r * size, z: (a.z - middle) * size }));
       return g;
+    }
+    #shape() {
+      const g = new G.BufferGeometry(), set = (name, a) => g.setAttribute(name, new G.Float32BufferAttribute(a, 3));
+      set('position', this.points); set('normal', this.normals); set('color', this.colors); g.setIndex(this.faces); return g;
     }
   }
 
@@ -276,10 +296,10 @@ window.toyModels = G => {
       for (const [i, p] of ['#ff5a5a', '#ffd23a', '#5fd36b'].entries()) c.ball(p, (i - 1) * .075, .4, .17, .026);
     },
     car(c) {
-      const r = '#e9382e'; c.block(r, 0, .25, 0, .25, .12, .42).block('#bfe6ff', 0, .43, -.06, .19, .12, .2).block(r, 0, .53, -.06, .18, .03, .19); c.both(s => { for (const z of [.24, -.25]) c.wheel(s * .23, .12, z, .12); c.eye(s * .13, .29, .4, .065); }).smile(0, .19, .425, .08);
+      const r = '#e9382e'; c.block(r, 0, .25, 0, .25, .12, .42).block('#bfe6ff', 0, .43, -.06, .19, .12, .2).block(r, 0, .53, -.06, .18, .03, .19); c.wheels(.23).both(s => c.eye(s * .13, .29, .4, .065)).smile(0, .19, .425, .08);
     },
     bus(c) {
-      const y = '#ffc21a'; c.block(y, 0, .42, 0, .23, .3, .42).block('#fff4d0', 0, .71, 0, .2, .025, .38).block('#8fd3ff', 0, .57, .4, .17, .09, .03).both(s => { for (const z of [.22, 0, -.22]) c.block('#8fd3ff', s * .22, .55, z, .02, .08, .08); for (const z of [.24, -.25]) c.wheel(s * .22, .12, z, .12); c.eye(s * .12, .36, .415, .06); }).smile(0, .25, .425, .075);
+      const y = '#ffc21a'; c.block(y, 0, .42, 0, .23, .3, .42).block('#fff4d0', 0, .71, 0, .2, .025, .38).block('#8fd3ff', 0, .57, .4, .17, .09, .03).both(s => { for (const z of [.22, 0, -.22]) c.block('#8fd3ff', s * .22, .55, z, .02, .08, .08); c.eye(s * .12, .36, .415, .06); }).smile(0, .25, .425, .075).wheels(.22);
     },
     train(c) {
       const g = '#2f9e57', r = '#d83a2e', y = '#ffd23a'; c.block(r, 0, .2, 0, .2, .05, .42).tube(g, [[0, .4, -.1], [0, .4, .26]], .18).block(r, 0, .5, -.27, .2, .26, .14).block('#20343f', 0, .6, -.125, .13, .07, .02).block(g, 0, .77, -.27, .23, .03, .17).tube('#20343f', [[0, .54, .22], [0, .74, .22]], .05, .075).ball(y, 0, .58, .04, .07)
@@ -355,6 +375,44 @@ window.toyModels = G => {
     fish(c) {
       const o = '#ff7a1f', w = '#fffaf2', at = (z, r) => { const q = Math.sqrt(Math.max(.02, 1 - (z / .38) ** 2)), ring = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * 2 * PI; ring.push([Math.sin(a) * .225 * q, .42 + Math.cos(a) * .305 * q, z]); } c.tube(w, ring, r); };
       c.ball(o, 0, .42, 0, .22, .3, .38); at(.12, .035); at(-.14, .03); c.ball(o, 0, .43, -.44, .035, .2, .12).ball('#c94f0c', 0, .74, -.04, .03, .1, .2).both(s => c.ball('#ff9a4d', s * .25, .36, -.02, .13, .03, .1, [0, s * .4, -s * .7]).eye(s * .12, .52, .3, .062).ball(o, s * .08, .09, .04, .07, .06, .1)).smile(0, .36, .365, .05);
+    },
+    /* ---------- Little cars. All have a face in front, and wheels that turn. ---------- */
+    racer(c) {
+      const b = '#1f6fe0', y = '#ffd23a'; c.block(b, 0, .19, -.02, .19, .075, .43).block(b, 0, .27, -.17, .15, .1, .22).block(WHITE, 0, .262, .1, .045, .012, .3).block(WHITE, 0, .365, -.24, .045, .012, .13).block(y, 0, .11, .42, .27, .02, .07).both(s => c.block(b, s * .15, .4, -.42, .02, .1, .04)).block(y, 0, .5, -.42, .25, .022, .075)
+        .ball('#ffd9b5', 0, .42, -.03, .09).ball([y, '#ff5a3c'], 0, .455, -.045, .105, .09, .105).block('#20343f', 0, .44, .045, .07, .026, .025).axle(.24, .25, .11, { hub: y }).axle(.24, -.27, .14, { hub: y, wide: .13 }).grin(.385, { eyes: .22, mouth: .135, wide: .1, r: .055 });
+    },
+    police(c) {
+      const k = '#23262f'; c.block(k, 0, .25, 0, .25, .12, .43).block(WHITE, 0, .26, -.04, .256, .1, .16).block('#a9dcff', 0, .43, -.07, .19, .12, .21).block(WHITE, 0, .535, -.07, .18, .03, .19).siren(.575, -.07).both(s => c.ball('#ffd23a', s * .255, .27, -.04, .012, .055, .055)).wheels(.21).grin(.41);
+    },
+    taxi(c) {
+      const y = '#ffc21a', k = '#23262f'; c.block(y, 0, .25, 0, .25, .12, .43).block('#a9dcff', 0, .43, -.06, .19, .12, .21).block(y, 0, .535, -.06, .185, .03, .2).block(k, 0, .575, -.06, .1, .012, .045).block('#fff6cf', 0, .62, -.06, .09, .04, .035);
+      c.both(s => { for (let i = 0; i < 6; i++) c.block(i % 2 ? k : WHITE, s * .246, .285 + (i % 2 ? .012 : -.012), -.2 + i * .07, .012, .02, .034); }).wheels(.21).grin(.41);
+    },
+    fireTruck(c) {
+      const r = '#dc2430', w = '#f4f6fa'; c.block(r, 0, .31, -.02, .22, .17, .43).block(r, 0, .5, .24, .21, .12, .16).block('#a9dcff', 0, .54, .39, .17, .065, .03).block(w, 0, .22, -.02, .226, .022, .432).both(s => { c.block('#a9dcff', s * .205, .54, .25, .015, .06, .08).tube(w, [[s * .075, .56, .02], [s * .075, .66, -.46]], .018); for (const z of [-.06, -.2]) c.block('#c9d2de', s * .215, .34, z, .015, .065, .055); });
+      for (let i = 0; i < 5; i++) c.tube(w, [[-.075, .57 + i * .018, -.03 - i * .09], [0, .57 + i * .018, -.03 - i * .09], [.075, .57 + i * .018, -.03 - i * .09]], .013); c.siren(.64, .25).wheels(.2).grin(.41, { eyes: .37, mouth: .27 });
+    },
+    ambulance(c) {
+      const w = '#fbfcff', g = '#17a673'; c.block(w, 0, .42, -.1, .23, .28, .33).block(w, 0, .28, .28, .21, .14, .16).block('#a9dcff', 0, .52, .22, .18, .1, .05, [-.35, 0, 0]).block('#ff5a5a', 0, .3, -.1, .236, .028, .336).both(s => c.block(g, s * .23, .5, -.14, .014, .09, .032).block(g, s * .23, .5, -.14, .014, .032, .09)).siren(.72, .06).wheels(.21).grin(.42, { eyes: .3, mouth: .21 });
+    },
+    doubleBus(c) {
+      const g = '#1fa04c', y = '#ffd23a', glass = '#bfe9ff'; c.block(g, 0, .46, 0, .21, .37, .42).block(y, 0, .52, 0, .216, .022, .427).block(glass, 0, .7, .4, .16, .07, .03).both(s => { for (const z of [.24, .08, -.08, -.24]) c.block(glass, s * .203, .7, z, .017, .065, .06).block(glass, s * .203, .42, z, .017, .055, .06); }).wheels(.19, .24, -.25, .11).grin(.41, { eyes: .37, mouth: .25, wide: .11, r: .058 });
+    },
+    garbageTruck(c) {
+      const b = '#2f78d8', w = '#f7f9fc'; c.block(w, 0, .36, .27, .21, .22, .16).block('#a9dcff', 0, .48, .41, .165, .07, .025).block(b, 0, .43, -.14, .225, .26, .27).block('#1d58a8', 0, .3, -.42, .19, .13, .05, [.3, 0, 0]).block('#23262f', 0, .14, -.02, .2, .035, .4).both(s => { c.block('#a9dcff', s * .205, .47, .27, .015, .065, .07); for (const z of [-.02, -.14, -.26]) c.block('#7fb2f2', s * .222, .43, z, .014, .18, .018); }).ball('#ff9a2b', 0, .6, .27, .045).wheels(.2).grin(.42, { eyes: .33, mouth: .235 });
+    },
+    towTruck(c) {
+      const g = '#8d98a8', o = '#ff8a2b', d = '#4d5665'; c.block(g, 0, .25, .02, .23, .1, .42).block(o, 0, .43, .14, .2, .14, .15).block('#a9dcff', 0, .46, .28, .16, .07, .025).block(d, 0, .33, -.24, .2, .025, .18).tube(o, [[0, .34, -.12], [0, .56, -.24], [0, .72, -.4]], .045, .032).tube('#e6eaf0', [[0, .71, -.41], [0, .6, -.42], [0, .5, -.42]], .012).tube('#e6eaf0', [[0, .5, -.42], [.045, .44, -.42], [0, .4, -.42], [-.045, .43, -.42]], .018).both(s => c.block('#a9dcff', s * .195, .46, .14, .015, .06, .07)).siren(.585, .14).wheels(.21).grin(.42, { eyes: .27, mouth: .18 });
+    },
+    tanker(c) {
+      const g = '#53c22b', w = '#f7f9fc'; c.block(g, 0, .36, .27, .2, .22, .15).block('#a9dcff', 0, .48, .4, .16, .07, .025).tube(w, [[0, .4, .03], [0, .4, -.27]], .19).both(s => c.block('#1f6fe0', s * .18, .41, -.13, .014, .035, .15)).block('#ffd23a', 0, .6, -.12, .05, .02, .07).block('#23262f', 0, .17, -.05, .18, .04, .37).both(s => c.block('#a9dcff', s * .195, .47, .27, .015, .065, .065)).wheels(.19).grin(.41, { eyes: .33, mouth: .235, wide: .12 });
+    },
+    iceCreamVan(c) {
+      const p = '#ff8fc0', w = '#fff6ee'; c.block(p, 0, .36, -.02, .22, .23, .4).block(w, 0, .22, -.02, .226, .05, .406).block('#a9dcff', 0, .47, .36, .17, .075, .03).both(s => { c.block('#a9dcff', s * .213, .46, -.12, .015, .07, .13); for (let i = 0; i < 5; i++) c.block(i % 2 ? w : '#ff4d8d', s * .245, .565, -.23 + i * .055, .045, .014, .028, [0, 0, -s * .5]); })
+        .cone('#e0a050', 0, .67, -.05, .07, .2, [PI, 0, 0]).ball('#fff1c9', 0, .78, -.05, .085).ball('#ff9cc6', 0, .86, -.05, .065).ball('#e3202e', 0, .925, -.05, .026).wheels(.2, .24, -.25, .115, { hub: '#ffe45c' }).grin(.4, { eyes: .33, mouth: .235 });
+    },
+    digger(c) {
+      const y = '#ffb01a', d = '#4d5665', o = '#f2701c'; c.block(d, 0, .2, -.02, .18, .05, .4).block(y, 0, .38, .26, .21, .18, .15).block('#a9dcff', 0, .46, .39, .165, .07, .025).block(o, 0, .36, -.18, .22, .11, .23, [.1, 0, 0]).block(o, 0, .57, .04, .2, .02, .08).ball('#c99a5b', 0, .47, -.12, .16, .1, .15).ball('#b98848', .06, .46, -.27, .11, .08, .09).ball('#d8ab6c', -.07, .48, -.24, .1, .07, .09).both(s => { c.block('#a9dcff', s * .2, .46, .26, .015, .06, .06); for (const z of [-.08, -.2, -.32]) c.block('#c9540f', s * .222, .35, z, .012, .09, .014); }).ball('#ff9a2b', 0, .585, .26, .04).wheels(.21, .24, -.24, .135).grin(.41, { eyes: .34, mouth: .245 });
     }
   };
 
@@ -366,7 +424,8 @@ window.toyModels = G => {
       if (!made[kind]) { const clay = new Clay(); ANIMALS[kind](clay); made[kind] = clay.mesh(SIZE[kind] ?? SIZE.tall); }
       const mesh = new G.Mesh(made[kind], vinyl);
       mesh.castShadow = mesh.receiveShadow = true;
-      return { mesh, tall: made[kind].boundingBox.max.y };
+      const axles = made[kind].userData.axles.map(({ shape, y, z }) => { const a = new G.Mesh(shape, vinyl); a.position.set(0, y, z); a.castShadow = a.receiveShadow = true; mesh.add(a); return a; });
+      return { mesh, tall: made[kind].boundingBox.max.y, axles };
     }
   };
 };

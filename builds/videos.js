@@ -1,4 +1,4 @@
-/* 3D builds made after building videos, and a few big ones of our own (castle, ship, launch, train, dinosaurs), tile by tile in the order you would build them.
+/* 3D builds made after building videos, and a few big ones of our own (castle, race track, ship, launch, train, dinosaurs), tile by tile in the order you would build them.
    Where a video uses a tile that is not in the box (long right triangles, mini triangles), the nearest tiles that fit stand in. */
 window.videoBuilds = ({ thru, v3, shapes }) => {
   const { H, DEG, range, both, pick, named, square, equi, right, tall, wall, flat, room, roof, at, plank, sideEqui, sideRight } = shapes;
@@ -36,10 +36,32 @@ window.videoBuilds = ({ thru, v3, shapes }) => {
       const [top, half, low] = [0, 1, 2].map(k => [s * (4 - k * H), y - k]), board = (p, q) => square(d, [...p, 2], [...p, 0], [...q, 0]);
       return [...[3, 1, -1].map(x => flat(c, s * x, y - 2, 1)), equi(c, [...half, 2], [...top, 2], [s * 4, y - 2, 2]), board(top, half), board(half, low)];
     };
-    const gates = (c, xs, y) => xs.map(x => wall('slots ' + c, [x, 0], [x, 2], y));  // they hold up the middle of the lowest shelves
+    const gates = (c, xs, y) => xs.map(x => wall('slots ' + c, [x, 0], [x, 2], y));  // they hold up the lowest shelf
+    /* The side walls reach out to the front, so the wall does not lean over. Nothing stands in the way of a car. */
+    const feet = both(s => [...range(2).map(j => wall(rows[j], [4 * s, 2], [4 * s, 4], 2 * j)), right(rows[2], [4 * s, 4, 2], [4 * s, 6, 2], [4 * s, 4, 4])]);
     const row = j => [...[-4, -2, 0, 2].map(x => wall(rows[j], [x, 0], [x + 2, 0], 2 * j)), ...both(s => wall(rows[j], [4 * s, 0], [4 * s, 2], 2 * j))];
-    return [...[-3, -1, 1, 3].map(x => flat('red', x, 0, 1)), ...row(0), ...gates('red', [-2, 0, 2], 0), ...row(1), ...gates('orange', [0], 2), ...ramp(1, 4, 'purple', 'red'), ...row(2), ...ramp(-1, 6, 'yellow', 'orange'),
+    return [...[-3, -1, 1, 3].map(x => flat('red', x, 0, 1)), ...row(0), ...gates('red', [-2, 0, 2], 0), ...row(1), ...feet, ...ramp(1, 4, 'purple', 'red'), ...row(2), ...ramp(-1, 6, 'yellow', 'orange'),
       ...row(3), ...ramp(1, 8, 'green', 'blue'), ...row(4), ...ramp(-1, 10, 'blue', 'purple')];
+  };
+
+  /* Four towers, each one storey lower than the one before, with a ramp from every tower to the next. The last ramp ends in a finish gate.
+     Cars take the bends by themselves; the battlements keep them on the road. */
+  const raceMountain = () => {
+    const far = 1 + H, way = [[1, 0], [0, 1], [-1, 0], [-1, 0]], shades = ['purple', 'blue', 'green', 'yellow'], ramps = [['blue', 'purple'], ['green', 'blue'], ['yellow', 'green'], ['orange', 'yellow']];
+    const doors = [3, 1, 0, 0];  // the side of every tower that is open on the ground floor
+    const spots = [[-far, -far], [far, -far], [far, far], [-far, far]], quarter = [[-1, 1], [1, 1], [1, -1], [-1, -1]];   // quarter: the corners of a tower: front, right, back, left
+    const rail = (c, [x, z], y, k, spec = 'castle') => { const [a, b] = [quarter[k], quarter[(k + 1) % 4]].map(q => [x + q[0], z + q[1]]); return spec === 'castle' ? thru('castle', c, [a[0], y + 1, a[1]], [b[0], y + 1, b[1]], [b[0], y, b[1]]) : wall(spec + ' ' + c, a, b, y); };
+    const tower = i => { const [x, z] = spots[i], y = 8 - 2 * i; return [...range(4 - i).flatMap(j => room(x, 2 * j, z, range(4).map(k => !j && k === doors[i] ? null : j && (j + k) % 2 ? 'panes ' + (i % 2 ? 'blue' : 'red') : shades[i]))), ...range(3 - i).map(j => flat('yellow', x, 2 * j + 2, z)), flat('red', x, y, z)]; };
+    /* A ramp is two tiles long and goes down one storey; a triangle on each side holds up its upper half. */
+    const ramp = i => {
+      const [x, z] = spots[i], [dx, dz] = way[i], y = 8 - 2 * i, [c, d] = ramps[i], put = (out, side, high) => [x + dx * out - dz * side, high, z + dz * out + dx * side];
+      return [...range(2).map(k => square(k ? d : c, put(1 + k * H, 1, y - k), put(1 + k * H, -1, y - k), put(1 + (k + 1) * H, -1, y - k - 1))),
+        ...both(s => equi(d, put(1 + H, s, y - 1), put(1, s, y), put(1, s, y - 2)))];
+    };
+    const end = -far - 1 - 2 * H, gate = [wall('red', [end - 2, far + 1], [end, far + 1]), wall('red', [end - 2, far - 1], [end, far - 1]), flat('red', end - 1, 0, far), flat('orange', end - 1, 2, far),
+      thru('castle', 'purple', [end - 2, 3, far - 1], [end - 2, 3, far + 1], [end - 2, 2, far + 1]), ...both(s => thru('castle', 'orange', [end - 2, 3, far + s], [end, 3, far + s], [end, 2, far + s]))];
+    const rails = [rail('blue', spots[0], 8, 3, 'panes'), ...[0, 2].map(k => rail('orange', spots[0], 8, k)), ...[1, 2].map(k => rail('purple', spots[1], 6, k)), ...[0, 1].map(k => rail('orange', spots[2], 4, k)), ...[0, 2].map(k => rail('purple', spots[3], 2, k))];
+    return [...range(4).flatMap(tower), ...range(4).flatMap(ramp), ...gate, ...rails];
   };
 
   const marbleTower = () => {
@@ -253,12 +275,13 @@ window.videoBuilds = ({ thru, v3, shapes }) => {
   return [
     build('dreidel', 'Dreidel', window.magnetDreidel.tiles(thru), { a: .45, e: .3, spins: 1, note: 'A real one falls over, so hold it by the point.' }),
     build('royal', 'Royal Castle', royalCastle(), { a: .42, e: .42 }),
+    build('mountain', 'Race Mountain', raceMountain(), { a: -.8, e: .36, race: 1 }),
     build('train', 'Steam Train', steamTrain(), { a: -.4, e: .26 }), build('dinos', 'Dinosaur Family', dinosaurs(), { a: .35, e: .22 }),
     build('ship', 'Pirate Ship', pirateShip(), { a: -.55, e: .36 }), build('launch', 'Rocket Launch', rocketLaunch(), { a: .5, e: .22 }),
     build('tree', 'Christmas Tree', christmasTree(), { a: .3, e: .24 }), build('robot3', 'Big Robot', robot(), { a: .4, e: .2 }), build('garage', 'Car Garage', garage(), { a: .55, e: .45 }),
     build('elephant', 'Elephant Slide', elephant(), { a: -.3, e: .3 }), build('wheel', 'Ferris Wheel Slide', ferrisWheel(), { a: .45, e: .25 }), build('stairs', 'Spiral Stairs', spiralStairs(), { a: .1, e: .45 }),
     build('rainbow3', 'Rainbow', rainbow(), { a: .3, e: .28 }), build('bridge', 'Castle Bridge', bridge(), { a: .35, e: .35 }), build('boat3', 'Tugboat', boat(), { a: -.5, e: .3 }),
-    build('court', 'Basketball Court', court(), { a: .4, e: .4 }), build('marble', 'Marble Tower', marbleTower(), { a: .3, e: .22 }), build('race', 'Rainbow Race Wall', rainbowRace(), { a: .25, e: .2 }),
-    build('lanes', 'Triple Race Track', lanes(), { a: .6, e: .5 }), build('track', 'U-Turn Ball Track', ballTrack(), { a: .2, e: .35 }), build('top3', 'Spinning Top', spinningTop(), { a: .3, e: .35 }), build('cottage', 'Simple House', cottage())
+    build('court', 'Basketball Court', court(), { a: .4, e: .4 }), build('marble', 'Marble Tower', marbleTower(), { a: .3, e: .22 }), build('race', 'Rainbow Race Wall', rainbowRace(), { a: .25, e: .2, race: 1, img: 'thumbs/race.webp?v=4' }),
+    build('lanes', 'Triple Race Track', lanes(), { a: .6, e: .5, race: 1 }), build('track', 'U-Turn Ball Track', ballTrack(), { a: .2, e: .35 }), build('top3', 'Spinning Top', spinningTop(), { a: .3, e: .35 }), build('cottage', 'Simple House', cottage())
   ];
 };
