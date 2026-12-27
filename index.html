@@ -261,12 +261,12 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 #mode [data-m=remove][aria-pressed=true]{background:#cf2541;box-shadow:0 3px 0 #9d1733}
 #mode [data-m=friend][aria-pressed=true]{background:#9c3fd5;box-shadow:0 3px 0 #7928af}
 #clear,#stepback,#axes{left:12px}#letgo,#toys{right:12px}
-#letgo,#clear,#stepback,#axes,#toys{position:absolute;bottom:12px;display:flex;gap:7px;align-items:center;padding:0 16px 0 12px;border-radius:15px;font-weight:600;color:var(--blue);background:var(--table);box-shadow:0 3px 0 var(--line)}
-#letgo .glyph,#clear .glyph,#stepback .glyph,#axes .glyph,#toys .glyph{width:21px;height:21px}#axes,#letgo:not([hidden])~#toys{bottom:66px}#toys[hidden],#axes[hidden],#letgo[hidden],#clear[hidden],#stepback[hidden]{display:none}
+#letgo,#clear,#stepback,#axes,#toys,#moretoys{position:absolute;bottom:12px;display:flex;gap:7px;align-items:center;padding:0 16px 0 12px;border-radius:15px;font-weight:600;color:var(--blue);background:var(--table);box-shadow:0 3px 0 var(--line)}
+#letgo .glyph,#clear .glyph,#stepback .glyph,#axes .glyph,#toys .glyph,#moretoys .glyph{width:21px;height:21px}#axes,#letgo:not([hidden])~:is(#toys,#moretoys){bottom:66px}#moretoys{right:112px;width:44px;padding:0;justify-content:center}#moretoys:disabled{opacity:.45}#moretoys[hidden],#toys[hidden],#axes[hidden],#letgo[hidden],#clear[hidden],#stepback[hidden]{display:none}
 #clear{color:var(--danger)}
 #letgo[aria-pressed=true],#toys[aria-pressed=true]{color:#fff}
 #toys[aria-pressed=true]{background:#d9660b;box-shadow:0 3px 0 #a34a04}
-.say{position:absolute;left:0;top:0;max-width:170px;padding:5px 11px;border-radius:14px;background:#fff;color:#1d2b4f;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none;box-shadow:0 3px 8px #0003}
+.say{position:absolute;left:0;top:0;width:max-content;max-width:180px;padding:5px 11px;text-align:center;border-radius:14px;background:#fff;color:#1d2b4f;font-size:15px;font-weight:600;line-height:1.2;pointer-events:none;box-shadow:0 3px 8px #0003}
 .say::after{content:"";position:absolute;left:calc(50% + var(--tail,0px) - 6px);top:calc(100% - 1px);border:6px solid transparent;border-top:8px solid #fff;border-bottom:0}
 #mode [data-m=physics][aria-pressed=true],#letgo[aria-pressed=true]{background:#0b8f6a;box-shadow:0 3px 0 #076a4e}
 #tools,#tray{transition:opacity .2s}
@@ -380,6 +380,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
     <button id="axes" hidden><svg class="glyph" aria-hidden="true"><use href="#axis-arrows"/></svg><span>Global</span></button>
     <button id="letgo" data-m="physics" hidden><svg class="glyph" aria-hidden="true"><use href="#tumble"/></svg>Physics</button>
     <button id="toys" title="Little toys that walk around your build" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="6" r="2.8"/><circle cx="18.5" cy="6" r="2.8"/><circle cx="12" cy="13" r="8.2"/><path d="M9 11.5v.6m6-.6v.6m-5 3.4q2 1.8 4 0"/></svg>Toys</button>
+    <button id="moretoys" aria-label="More toys" title="More toys" hidden><svg class="glyph" aria-hidden="true"><use href="#plus"/></svg></button>
   </div>
   <footer id="bottom">
     <div id="actions">
@@ -842,7 +843,7 @@ function draw(){if(is3())return draw3();let s='';const v=S.view;
 function topBar(){const n=table().length;$('undo').disabled=!S.hist.length||Physics.on;$('save').disabled=!n||(is3()&&!D3.on)||Physics.on;$('mode').querySelector('[data-m=physics]').disabled=!n||(is3()&&!D3.on);
   $('clear').hidden=!isFree()||!n||Physics.on;
   $('stepback').hidden=!is3()||!Physics.on&&!Physics.steps;$('stepback').disabled=!Physics.steps;$('axes').lastChild.textContent=S.local?'Local':'Global';$('axes').title=S.local?'Arrows follow the tile. Tap for the directions of the room.':'Arrows follow the room. Tap for the directions of the tile.';
-  $('letgo').hidden=!is3()||isFree()||!D3.on||!built().ps.length;$('letgo').setAttribute('aria-pressed',Physics.playing);$('tools').inert=$('tray').inert=Physics.on;$('toys').hidden=!is3()||!D3.on;$('toys').setAttribute('aria-pressed',Toys.on)}
+  $('letgo').hidden=!is3()||isFree()||!D3.on||!built().ps.length;$('letgo').setAttribute('aria-pressed',Physics.playing);$('tools').inert=$('tray').inert=Physics.on;$('toys').hidden=!is3()||!D3.on;$('toys').setAttribute('aria-pressed',Toys.on);$('moretoys').hidden=$('toys').hidden||!Toys.on;$('moretoys').disabled=!Toys.room}
 
 /* ---------- Tray ---------- */
 const left=()=>{const o={};S.slots.forEach((p,i)=>{if(!S.fill[i])(o[p.t]??=[]).push(p.c)});return o};
@@ -1160,7 +1161,7 @@ const D3=(()=>{let G,ren,scene,camera,world,folk,marks,ghostG,floorM,ready,busy=
     /* Every tile that stands on the floor, where it is right now, and a number that changes when they do. */
     get standing(){return world.children.filter(g=>g.userData.p).map(g=>({t:g.userData.p.t,m:g.userData.now??g.userData.p.m}))},get version(){return version},
     /* Which toy is under a finger. One behind a tile only counts if seen through the glass is good enough. */
-    folkAt(x,y,through){const q=ray(x,y),h=q.intersectObjects(folk.children,false)[0];if(!h)return null;const wall=!through&&q.intersectObjects(world.children,true).find(o=>o.object.isMesh);return wall&&wall.distance<h.distance?null:h.object},
+    folkAt(x,y,through){const q=ray(x,y),h=q.intersectObjects(folk.children,false)[0];if(!h)return null;const wall=!through&&q.intersectObjects(world.children,true).find(o=>o.object.isMesh);return wall&&wall.distance<h.distance?null:h},
     /* Put the shown tiles, and the unicorn, where they are right now. */
     place(tiles,friend){version++;for(const g of world.children)if(g.userData.i!=null)setTile(g,tiles[g.userData.i]);this.sit(friend)},
     sit(friend){if(friend&&seated){seated.position.set(...friend.at);seated.quaternion.copy(friend.turn)}},
@@ -1197,14 +1198,17 @@ const Physics=(()=>{
   let engine=null,sim=null,held=null,tiles=[],starting=0,clicked=0,grip=null,first=null,steps=[],left=null,ending=0;
   /* The engine is big, so it is only fetched the first time someone wants it. */
   /* Raise ?v= whenever magnets.js changes, so a browser never pairs this page with an old copy of it. */
-  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=9')])
+  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=10')])
     .then(([R])=>R).catch(e=>{engine=null;throw e});
   const piece=p=>({m:p.m,outline:solid(p.t),parts:parts3(p.t),core:SHR[p.t],heart:parts3(p.t).map(q=>inset(q,.35))});
   const body=what=>what==='friend'?tiles.length:what;
   function step(seconds){
-    const{dropped,joined}=sim.advance(seconds),now=performance.now();
+    const asleep=sim.resting,{dropped,joined}=sim.advance(seconds),now=performance.now();
     if((dropped||joined)&&now-clicked>70){clicked=now;joined?sClick():sPlop()}
-    D3.place(sim.tiles(),sim.friend());showHandles();
+    /* Nothing moves: nothing to draw again, and the toys keep their map of the floor. */
+    if(!(asleep&&sim.resting))D3.place(sim.tiles(),sim.friend());
+    if(!asleep&&sim.resting)tidy();
+    showHandles();
     if(ending&&(sim.resting||(ending-=seconds)<=0)){ending=0;queueMicrotask(finish);return false}
     return !sim.resting}
   const HINT={play:'Drag tiles apart, or together until they click. Tap to knock. Step back undoes a move.',off:'Physics is off. Tap it to play on, or step back to undo.',ending:'Letting everything come to rest...',turn:'Drag an arrow to move it, or a ring to turn it. Tap the floor to drop it.'};
@@ -1226,7 +1230,9 @@ const Physics=(()=>{
       sTurn();tray();draw3();D3.move(step)
     }catch(e){console.error(e);if(turn===starting)$('tip').textContent='Physics could not start here. Check the connection and try again.'}}
   /* Every move is remembered by how things stood before it. */
-  const record=()=>{steps.push(sim.snapshot());if(steps.length>60)steps.shift();topBar()};
+  const record=maybe=>{tidy();steps.push({...sim.snapshot(),maybe});if(steps.length>60)steps.shift();topBar()};
+  /* A toy that was thrown may not have moved a tile. What came of it only shows once everything rests; then it was no step. */
+  const tidy=()=>{if(steps.at(-1)?.maybe&&same(steps.at(-1),sim.snapshot())){steps.pop();topBar()}};
   const close=(m,n,p)=>v3.len(v3.sub(middle({t:p.t,m}),middle({t:p.t,m:n})))<.05&&v3.dot(m[1],n[1])>.9994&&v3.dot(m[2],n[2])>.9994;
   const alike=(a,b)=>a.every((m,i)=>close(m,b[i],tiles[i]));
   const same=(a,b)=>alike(a.tiles,b.tiles)&&a.bonds.length===b.bonds.length&&a.floating?.n===b.floating?.n&&(!a.friend||v3.len(v3.sub(a.friend.at,b.friend.at))<.05);
@@ -1254,6 +1260,7 @@ const Physics=(()=>{
   const leave=()=>{stop();left=null;steps=[]};
   function back(){
     if(ending)finish();
+    if(sim)tidy();
     let s=steps.pop();if(!s)return;
     /* With physics off no tile hangs in the air, so those moments are passed over. */
     while(!sim&&s.floating&&steps.length)s=steps.pop();
@@ -1267,7 +1274,7 @@ const Physics=(()=>{
     sPlop();
     if(!sim.floating&&!held&&sim.resting)return finish();
     held=grip=null;D3.handles.drop();sim.release();ending=LAND.most;draw3();D3.ask()}
-  return{toggle,stop,leave,back,turnAxes,get hint(){return ending?HINT.ending:sim?HINT.play:HINT.off},get playing(){return!!sim&&!ending},get on(){return!!sim},get left(){return left},get steps(){return steps.length},
+  return{toggle,stop,leave,back,turnAxes,get hint(){return ending?HINT.ending:sim?HINT.play:HINT.off},get playing(){return!!sim&&!ending},get on(){return!!sim},get sim(){return sim},record,get left(){return left},get steps(){return steps.length},
     grab(x,y){
       if(!sim||ending)return false;
       const t=D3.touch(x,y);grip=D3.handles.grab(x,y,!!t&&body(t.what)===sim.floating?.n);
@@ -1294,56 +1301,152 @@ const Physics=(()=>{
 /* ---------- 3D: little toys that live around a build ----------
    toys/models.js says how they look, toys/ground.js where there is room to walk, toys/troupe.js what they do. */
 const Toys=(()=>{
-  const COUNT=8,FILES=['models','ground','troupe'],LOOK_AGAIN=.15,TALK=1900,CARRY=1.2,VERSION=1;
-  let ready=null,models=null,troupe=null,starting=0,seen=-1,wait=0,back=1,held=null,bodies=new Map(),bubbles=[];
+  const FIRST=14,MORE=4,MOST=30,FILES=['models','ground','troupe'],LOOK_AGAIN=.15,CARRY=1.2,VERSION=2;
+  const STILL=.35,TUMBLE=4,HOVER=.95,CLOSE=.8,EDGE=16,NEAR=.8,HEAD=.55,THROW={least:7,most:15,finger:110,arc:6},FLICK=350,ARRIVED=1,LAST=2;   // seconds of lying still before it gets up, seconds it may tumble at most; how a toy in the hand stays above a floor and in front of a wall, how far out the finger may point; how close to a floor counts as on it, room it needs below the next floor; how fast a throw is, at least and at most, and how many pixels a second make one of it; a finger faster than this (pixels a second) throws it; how near is there, and how many seconds the last bit may take
+  let ready=null,models=null,troupe=null,starting=0,seen=-1,wait=0,back=1,held=null,sim=null,bodies=new Map(),bubbles=[],tiles=[],going=null;
   const load=()=>ready??=Promise.all(FILES.map(f=>D3.script(`toys/${f}.js?v=${VERSION}`))).then(()=>{models=D3.use(window.toyModels)}).catch(e=>{ready=null;throw e});
-  /* The floor as it is now: every tile, and the unicorn if she is there. */
+  /* The floors as they are now: every tile, and the unicorn if she is there. */
   function ground(){
-    seen=D3.version;const u=D3.friend;
-    return window.toyGround.create(D3.standing.flatMap(({t,m})=>parts3(t).map(q=>q.map(v=>at3(m,v)))),u?[{at:[u.at[0],u.at[2]],round:1.35*u.scale}]:[])}
-  /* A different group every time, with no more than two ducks in it. */
-  function cast(){
-    const all=[...window.toyTroupe.kinds].map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);let ducks=0;
-    return all.filter(k=>!/duck/i.test(k)||++ducks<3).slice(0,COUNT)}
+    const u=D3.friend;tiles=D3.standing;
+    return window.toyGround.create(tiles.flatMap(({t,m})=>parts3(t).map(q=>q.map(v=>at3(m,v)))),u?[{at:[u.at[0],u.at[2]],round:1.35*u.scale}]:[])}
+  /* Did any tile really move? Tiles that only tremble do not count. */
+  const shifted=()=>{const now=D3.standing;return now.length!==tiles.length||now.some(({t,m},i)=>t!==tiles[i].t||m.some((v,k)=>v.some((x,j)=>Math.abs(x-tiles[i].m[k][j])>.03)))};
+  /* Whoever is not out yet, in a different order every time, and never many ducks. */
+  function cast(n){
+    const out=troupe?troupe.toys.map(t=>t.kind):[];let ducks=out.filter(k=>/duck/i.test(k)).length;
+    return window.toyTroupe.kinds.filter(k=>!out.includes(k)).map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]).filter(k=>!/duck/i.test(k)||++ducks<4).slice(0,n)}
+  function dress(toys){
+    for(const toy of toys){
+      const body=models.make(toy.kind);body.mesh.rotation.order='YXZ';body.mesh.userData.toy=toy;body.mesh.visible=false;body.turn=1;
+      bodies.set(toy,body);D3.folk.add(body.mesh);sim?.welcome(toy.id,body.tall)}}
   async function start(){
     if(troupe||!D3.on)return;const turn=++starting;
     try{
       await load();if(turn!==starting)return;
-      troupe=window.toyTroupe.create(ground(),cast(),hear);
-      for(const toy of troupe.toys){const body=models.make(toy.kind);body.mesh.rotation.order='YXZ';body.mesh.userData.toy=toy;bodies.set(toy,body);D3.folk.add(body.mesh)}
+      seen=D3.version;troupe=window.toyTroupe.create(ground(),[],hear);dress(troupe.add(cast(FIRST)));
       back=D3.roomFor(1.8);sWin();D3.live(step);topBar()
     }catch(e){console.error(e);if(turn===starting)$('tip').textContent='The toys could not come out. Check the connection and try again.'}}
-  function leave(){starting++;if(!troupe)return;troupe=held=null;bodies.clear();bubbles.forEach(b=>b.box.remove());bubbles=[];D3.live(null);topBar()}
+  const room=()=>troupe&&troupe.toys.length<MOST;
+  function more(){if(!room())return;const fresh=troupe.add(cast(Math.min(MORE,MOST-troupe.toys.length)));dress(fresh);fresh.length?sTurn():sPlop();topBar();D3.ask()}
+  function leave(){
+    starting++;if(!troupe)return;
+    for(const toy of bodies.keys())Physics.sim?.dismiss(toy.id);
+    troupe=held=going=sim=null;bodies.clear();bubbles.forEach(b=>b.box.remove());bubbles=[];D3.live(null);topBar()}
+  /* ---------- With physics on, a toy that is dragged, hit or falling is a real body. The rest just walk, and tell where they are. ---------- */
+  function join(){
+    const now=Physics.sim;if(now===sim)return;
+    /* Physics went off, and its world is gone: whoever was tumbling gets up. */
+    sim=going=null;for(const[toy,b]of bodies)if(toy.loose)rise(toy,b);
+    sim=now;held=null;if(sim)for(const[toy,b]of bodies)sim.welcome(toy.id,b.tall)}
+  function rise(toy,b){sim?.settle(toy.id);b.from=b.mesh.quaternion.clone();b.turn=0;b.loose=0;troupe.rise(toy,b.at)}
+  function tumble(toy,b,seconds){
+    const body=sim.guest(toy.id);
+    if(!body){if(!toy.held)sim.stand(toy.id,[toy.at[0],toy.y+toy.up,toy.at[1]],toy.face);return false}
+    if(!toy.loose)troupe.loosen(toy,'hit');
+    b.at=body.at;b.loose=inHand(toy)?0:(b.loose??0)+seconds;b.mesh.position.set(...body.at);b.mesh.quaternion.copy(body.turn);b.mesh.scale.setScalar(1);toy.at=[body.middle[0],body.middle[2]];toy.y=body.middle[1]-b.tall/2;
+    if(!inHand(toy)&&(body.still>(body.careful?STILL/3:STILL)||b.loose>TUMBLE)){rise(toy,b);return false}
+    return true}
+  /* The hand goes where the finger points: always a place in plain sight, so on its way there a carried toy stays in front of the
+     build and passes the edges of tiles by. */
+  function pull({to}){const d=v3.sub(to.at,to.from);sim.lead(to.from,v3.unit(d),v3.len(d))}
+  /* A flick throws the toy at what the finger points at, in an arc. */
+  function hurl(toy,quick,x,y){
+    const hit=D3.touch(x,y),from=bodies.get(toy).at;if(!hit||!from)return sim.release();
+    const d=v3.sub(hit.at,v3.add(from,[0,1,0],.4)),speed=Math.max(THROW.least,Math.min(THROW.most,quick/THROW.finger)),time=v3.len(d)/speed;
+    sim.hurl(toy.id,v3.add(v3.add([0,0,0],d,1/time),[0,1,0],Math.min(THROW.arc,10*time)))}
+  /* Let go gently before it got there: the hand still brings it the last bit. */
+  function lead(seconds){
+    if(held?.to)pull(held);
+    if(!going)return;
+    going.left-=seconds;const b=bodies.get(going.toy);
+    if(going.left<0||!b.at||v3.len(v3.sub(b.at,going.to.at))<ARRIVED)return settle();
+    pull(going)}
+  function settle(){if(going){going=null;sim?.release(true)}}
+  /* How fast a finger goes, in pixels a second. */
+  const swift=way=>{const a=way[0],z=way.at(-1);return a&&z[2]>a[2]?Math.hypot(z[0]-a[0],z[1]-a[1])/(z[2]-a[2])*1000:0};
+  const inHand=toy=>held?.toy===toy||going?.toy===toy;
   function step(seconds){
     /* The view eases back a little, so the floor around the build shows. */
     if(back>1){const k=Math.min(back,Math.exp(seconds*1.4));back/=k;D3.view.d*=k}
+    join();if(sim)lead(seconds);
     /* Tiles that are falling or being pulled change the way, so look again a few times a second. */
-    if((wait-=seconds)<=0&&seen!==D3.version){wait=LOOK_AGAIN;troupe.changed(ground())}
+    if((wait-=seconds)<=0&&seen!==D3.version){wait=LOOK_AGAIN;seen=D3.version;if(shifted())troupe.changed(ground())}
     troupe.advance(seconds);
-    for(const[toy,{mesh}]of bodies){
-      const s=toy.squash,air=Math.min(.08,toy.up*.12);
+    for(const[toy,b]of bodies){
+      const{mesh}=b;mesh.visible=toy.size>0;if(sim&&tumble(toy,b,seconds))continue;
+      const s=toy.squash,air=Math.min(.08,toy.up*.12)+(toy.fly?.06:0),k=Math.max(.01,toy.size*(2-toy.size));
       mesh.position.set(toy.at[0],toy.y+toy.up,toy.at[1]);mesh.rotation.set(toy.held?.25:0,toy.face+(toy.gait==='slide'&&toy.moving?Math.sin(toy.stride)*.16:0),toy.lean);
-      mesh.scale.set(1+s*.13-air/2,1-s*.24+air,1+s*.13-air/2)}
+      /* Getting up: from however it was lying to its feet. */
+      if(b.turn<1){b.turn=Math.min(1,b.turn+seconds*2.6);const q=b.turn;mesh.quaternion.copy(b.from.clone().slerp(mesh.quaternion.clone(),q*q*(3-2*q)))}
+      mesh.scale.set(k*(1+s*.13-air/2),k*(1-s*.24+air),k*(1+s*.13-air/2))}
     float();return true}
   /* ---------- What they say: a bubble over the head, and a babble in their own voice ---------- */
-  function hear({toy,words}){
-    bubbles=bubbles.filter(b=>b.toy!==toy||(b.box.remove(),false));if(bubbles.length>2)bubbles.shift().box.remove();
+  function hear({kind,toy,words}){
+    if(kind==='pop')return tone(toy.pitch,0,.09,.08,'sine',toy.pitch*1.8);
+    /* Lost the floor while physics is on: it really falls. */
+    if(kind==='fall'){if(sim){sim.stand(toy.id,[toy.at[0],toy.y+toy.up,toy.at[1]],toy.face);sim.loosen(toy.id);troupe.loosen(toy);D3.ask()}return}
+    if(kind!=='say')return;
+    bubbles=bubbles.filter(b=>b.toy!==toy||(b.box.remove(),false));const most=$('board').clientWidth<520?4:7;while(bubbles.length>=most)bubbles.shift().box.remove();
     const box=document.createElement('div');box.className='say';box.textContent=words;box.setAttribute('aria-hidden','true');$('board').insertBefore(box,$('tip'));
-    bubbles.push({toy,box,wide:box.offsetWidth,until:performance.now()+TALK});
-    const n=Math.max(2,Math.min(6,Math.round(words.length/3)));for(let i=0;i<n;i++){const f=toy.pitch*(.85+Math.random()*.45);tone(f,i*.105,.1,.07,toy.pitch<300?'sawtooth':'triangle',f*(i===n-1?.75:1.2))}}
+    bubbles.push({toy,box,wide:box.offsetWidth,high:box.offsetHeight,until:performance.now()+1300+words.length*45});
+    const n=Math.max(2,Math.min(7,Math.round(words.length/3)));for(let i=0;i<n;i++){const f=toy.pitch*(.85+Math.random()*.45);tone(f,i*.105,.1,.055,toy.pitch<300?'sawtooth':'triangle',f*(i===n-1?(words.endsWith('?')?1.5:.75):1.2))}}
   function float(){
-    const now=performance.now(),b=$('board').getBoundingClientRect();
-    bubbles=bubbles.filter(({toy,box,wide,until})=>{
-      if(now>until){box.remove();return false}
-      const[x,y]=D3.spot([toy.at[0],toy.y+toy.up+bodies.get(toy).tall+.12,toy.at[1]]),sx=x-b.left,left=Math.max(6,Math.min(b.width-wide-6,sx-wide/2)),off=sx-left-wide/2;
-      box.style.visibility=sx<-20||sx>b.width+20||y<b.top||y>b.bottom+20?'hidden':'';
-      box.style.setProperty('--tail',Math.max(12-wide/2,Math.min(wide/2-12,off))+'px');
-      box.style.transform=`translate(${left}px,${y-b.top-box.offsetHeight-8}px)`;return true})}
-  return{toggle(){troupe?(sPlop(),leave()):start()},leave,get on(){return!!troupe},get troupe(){return troupe},
+    const now=performance.now(),b=$('board').getBoundingClientRect(),put=[];
+    bubbles=bubbles.filter(o=>now<=o.until||(o.box.remove(),false));
+    for(const o of bubbles){const{toy,wide}=o,body=bodies.get(toy),[x,y]=D3.spot([toy.at[0],toy.y+toy.up+body.tall+.12,toy.at[1]]);o.x=x-b.left;o.y=y-b.top;o.left=Math.max(6,Math.min(b.width-wide-6,o.x-wide/2))}
+    /* From the front to the back: a bubble that would cover another one moves up. */
+    for(const o of [...bubbles].sort((p,q)=>q.y-p.y)){
+      const{box,wide,high,x,y,left}=o;let top=y-high-8;
+      for(const p of put)if(left<p.left+p.wide+4&&left+wide+4>p.left&&top<p.top+p.high+3&&top+high+3>p.top)top=p.top-high-4;
+      put.push({left,wide,top,high});
+      box.style.visibility=x<-20||x>b.width+20||y<0||y>b.height+20?'hidden':'';
+      box.style.setProperty('--tail',Math.max(14-wide/2,Math.min(wide/2-14,x-left-wide/2))+'px');
+      box.style.transform=`translate(${left}px,${top}px)`}}
+  /* ---------- A toy in the hand ---------- */
+  /* Without physics: over the highest floor the finger points at, seen through the walls. */
+  function over(x,y){
+    const{from,way}=D3.look(x,y);
+    for(const s of [...troupe.ground.storeys].reverse()){
+      const k=(s.y+CARRY-from[1])/way[1];if(!(k>0&&k<70))continue;
+      const at=[from[0]+way[0]*k,from[2]+way[2]*k];if(!s.upper){if(Math.hypot(...at)<22)return{at,s};continue}
+      const on=s.clear(...at)?at:s.nearest(...at);if(on&&Math.hypot(on[0]-at[0],on[1]-at[1])<NEAR)return{at:on,s}}
+    return null}
+  /* With physics: straight above the place the finger points at, or in front of it if that is a wall. So the toy is not hidden
+     by the finger, and falls where it points. Null when that is nowhere. */
+  function aim(x,y,{from,way}){
+    const hit=D3.touch(x,y),all=D3.standing,m=typeof hit?.what==='number'&&all[hit.what]?.m,wall=hit&&!(m&&Math.abs(v3.x(m[1],m[2])[1])>.8);
+    let p=hit?.at;
+    if(wall)p=v3.add(p,way,-CLOSE);
+    if(!p){const k=(roof(all,from,way)-from[1])/way[1];if(!(k>0))return null;p=v3.add(from,way,k);if(Math.hypot(p[0],p[2])>EDGE)return null}
+    /* Not up against the floor above. */
+    const above=troupe.ground.storeys.find(s=>s.y>p[1]+.3&&s.holds(p[0],p[2],0));
+    return[p[0],Math.min(p[1]+HOVER,above?above.y-HEAD:1e9),p[2]]}
+  /* How high to stay when the finger points past the tiles: at the height of the roof while that is over the build, or behind it. */
+  function roof(all,from,way){
+    const vs=all.flatMap(({t,m})=>solid(t).map(v=>at3(m,v)));if(!vs.length)return 0;
+    let a=0,b=1e9;for(const i of [0,2]){const s=vs.map(v=>v[i]),p=(Math.min(...s)-.5-from[i])/way[i],q=(Math.max(...s)+.5-from[i])/way[i];a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q))}
+    return a<b?Math.max(...vs.map(v=>v[1])):0}
+  return{toggle(){troupe?(sPlop(),leave()):start()},more,leave,get on(){return!!troupe},get room(){return room()},get troupe(){return troupe},
     /* Where tiles cannot be touched anyway, a toy can be picked up through the glass. */
-    grab(x,y){if(!troupe)return false;const mesh=D3.folkAt(x,y,!isFree()&&!Physics.on);held=mesh?{toy:mesh.userData.toy,up:false}:null;return!!held},
-    lead(x,y){if(!held)return;const at=D3.floorAt(x,y,CARRY);if(!held.up){held.up=true;troupe.lift(held.toy)}if(at&&Math.hypot(...at)<22)troupe.carry(held.toy,at)},
-    drop(){if(!held)return;held.up?troupe.put(held.toy):troupe.poke(held.toy);held=null}}})();
+    grab(x,y){if(!troupe)return false;settle();const hit=D3.folkAt(x,y,!isFree()&&!Physics.on);held=hit?{toy:hit.object.userData.toy,at:hit.point.toArray(),up:false}:null;return!!held},
+    lead(x,y){
+      if(!held)return;const{toy}=held;
+      /* How fast the finger goes, over the last moments. */
+      const now=performance.now();held.way=(held.way??[]).filter(p=>now-p[2]<90);held.way.push([x,y,now]);
+      if(sim&&Physics.playing){
+        const eye=D3.look(x,y);
+        if(!held.up){held.up=true;Physics.record(true);troupe.lift(toy);troupe.loosen(toy);sim.grabGuest(toy.id,held.at,eye.from,eye.way)}
+        const to=aim(x,y,eye);if(to)held.to={from:eye.from,at:to};return D3.ask()}
+      if(!held.up){held.up=true;troupe.lift(toy)}
+      const to=over(x,y);if(to)troupe.carry(toy,to.at,to.s)},
+    /* Let go: with physics it flies on with the speed of the hand. */
+    drop(){
+      if(!held)return;const was=held,{toy,up,way=[]}=held,now=performance.now();held=null;
+      const quick=swift(way.filter(p=>now-p[2]<90));
+      if(!up){if(toy.loose){sim?.loosen(toy.id)}else troupe.poke(toy)}
+      else if(toy.loose){toy.held=false;if(quick<FLICK&&was.to&&sim)going={...was,left:LAST};else if(sim)hurl(toy,quick,...way.at(-1))}
+      else troupe.put(toy);
+      D3.ask()}}})();
 
 /* ---------- 3D: playing ---------- */
 function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==='friend'?S.friend:b.dataset.m==='physics'?Physics.playing:b.dataset.m===S.mode&&!Physics.on));
@@ -1416,7 +1519,7 @@ function sndIcon(){
 $('homeSound').onclick=$('snd').onclick=()=>{S.mute=!S.mute;keep('mute',S.mute);sndIcon();sClick()};
 $('back').onclick=()=>go('home');$('goFree').onclick=()=>go('free');$('go3').onclick=()=>go('free3');
 $('mode').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='physics')return Physics.toggle();Physics.stop();if(m==='friend'){Physics.leave();S.friend=!S.friend;keep('friend',S.friend);sPlop();draw();if(S.friend)D3.fit();return}S.mode=m;S.sel=-1;sTurn();tray();draw()};
-$('letgo').onclick=Physics.toggle;$('toys').onclick=Toys.toggle;$('stepback').onclick=Physics.back;$('axes').onclick=Physics.turnAxes;
+$('letgo').onclick=Physics.toggle;$('toys').onclick=Toys.toggle;$('moretoys').onclick=Toys.more;$('stepback').onclick=Physics.back;$('axes').onclick=Physics.turnAxes;
 /* Going on with a guided build puts the tiles back in their places first. */
 $('tray').addEventListener('pointerdown',()=>{if(Physics.left&&!isFree()&&!Physics.on){Physics.leave();draw3()}},true);
 $('clear').onclick=clearAll;$('goBox').onclick=boxDlg;$('fit').onclick=fit;$('save').onclick=()=>saveDlg();

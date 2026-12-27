@@ -1,8 +1,10 @@
-/* Where little toys can walk: a map of the floor made from the tiles that stand on it.
-   Only sums, no drawing. Points are [x, z] on the floor; a tile is { shape: [corners in the room], ... }. */
+/* Where little toys can walk: a map of the floor, and one of every storey of the build: each height where tiles lie level.
+   Only sums, no drawing. Points are [x, z] on a storey; a tile is a list of its corners in the room. */
 window.toyGround = (() => {
   const TOY = .46, STEP = .2, HEAD = 1.15;          // how much room a toy needs around its middle, what it steps over, where its head ends
   const THICK = .07, CELL = .22, BORDER = 3.2;      // half a tile, size of one square of the map, floor around the build that is used
+  const LEVEL = .18, FOOT = .22, SEAM = .06;        // how crooked a tile may lie and still be a floor, how far a toy stays from an edge it could fall off, how far tiles of one floor may be apart
+  const LEAP = { most: 4.7, over: .5, near: .85, far: 1.75 };   // how high a toy can jump to another storey, how much higher it goes on the way, how far it jumps
   const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
   /* The part of a flat shape between two heights. */
@@ -27,33 +29,38 @@ window.toyGround = (() => {
   const within = (x, z, q) => q.length > 2 && q.every((a, i) => { const b = q[(i + 1) % q.length]; return (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
   /* From a point to a wall: 0 inside it. */
   const distance = (x, z, w) => w.round != null ? Math.max(0, Math.hypot(x - w.at[0], z - w.at[1]) - w.round) : within(x, z, w.line) ? 0 : Math.min(...w.line.map((a, i) => toLine(x, z, a, w.line[(i + 1) % w.line.length])));
+  /* The same, but only as far as it matters: quick for everything further off. */
+  const box = line => [0, 1].map(k => [Math.min(...line.map(v => v[k])), Math.max(...line.map(v => v[k]))]);
+  const touches = (x, z, f, by) => { const [[x0, x1], [z0, z1]] = f.box ??= box(f.line); return x > x0 - by && x < x1 + by && z > z0 - by && z < z1 + by && distance(x, z, f) <= by; };
   const crosses = (p, q, a, b) => { const s = (o, u, v) => (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0]); return s(p, q, a) * s(p, q, b) < 0 && s(a, b, p) * s(a, b, q) < 0; };
 
-  class Ground {
-    /* shapes: every tile as its corners in the room; a tile with a notch comes as its separate parts. posts: round things, such as the unicorn. */
-    constructor(shapes, posts = []) {
-      this.walls = []; this.floors = [];
-      for (const s of shapes) {
-        const part = slice(s, STEP, HEAD), top = Math.max(...s.map(v => v[1]));
-        if (part.length) this.walls.push({ line: hull(part.map(v => [v[0], v[2]])) });
-        else if (top < STEP) this.floors.push({ line: hull(s.map(v => [v[0], v[2]])), top: top + THICK });
-      }
+  /* One height to walk on. The lowest is the floor of the room, which is everywhere; the others are only where their tiles are. */
+  class Storey {
+    constructor(y, floors, shapes, posts, area) {
+      this.y = y; this.floors = floors; this.walls = [];
+      for (const s of shapes) { const part = slice(s, y + STEP, y + HEAD); if (part.length) this.walls.push({ line: hull(part.map(v => [v[0], v[2]])) }); }
       for (const p of posts) this.walls.push({ at: p.at, round: p.round });
-      const xs = shapes.flatMap(s => s.map(v => v[0])).concat(posts.flatMap(p => [p.at[0] - p.round, p.at[0] + p.round])), zs = shapes.flatMap(s => s.map(v => v[2])).concat(posts.flatMap(p => [p.at[1] - p.round, p.at[1] + p.round]));
-      const span = v => v.length ? [Math.min(...v), Math.max(...v)] : [-1, 1];
-      this.build = [span(xs), span(zs)];
-      this.from = this.build.map(s => s[0] - BORDER);
-      this.wide = Math.ceil((this.build[0][1] - this.build[0][0] + 2 * BORDER) / CELL); this.deep = Math.ceil((this.build[1][1] - this.build[1][0] + 2 * BORDER) / CELL);
+      this.build = area; const border = this.upper ? 0 : BORDER;
+      this.from = area.map(s => s[0] - border);
+      this.wide = Math.ceil((area[0][1] - area[0][0] + 2 * border) / CELL); this.deep = Math.ceil((area[1][1] - area[1][0] + 2 * border) / CELL);
       this.#draw(); this.#join();
     }
+    get upper() { return this.y > 0; }
     #at = i => [this.from[0] + (i % this.wide + .5) * CELL, this.from[1] + (Math.floor(i / this.wide) + .5) * CELL];
     #cell(x, z) { const c = Math.floor((x - this.from[0]) / CELL), r = Math.floor((z - this.from[1]) / CELL); return c < 0 || r < 0 || c >= this.wide || r >= this.deep ? -1 : r * this.wide + c; }
-    /* Mark every square that is too close to a wall. */
+    /* Is there something under all of a toy's feet? */
+    holds(x, z, foot = FOOT) {
+      if (!this.upper) return true;
+      const on = (a, b) => this.floors.some(f => touches(a, b, f, SEAM));
+      return on(x, z) && (!foot || on(x + foot, z) && on(x - foot, z) && on(x, z + foot) && on(x, z - foot));
+    }
+    /* Mark every square that is too close to a wall, or to an edge. */
     #draw() {
       this.taken = new Uint8Array(this.wide * this.deep);
+      if (this.upper) for (let i = 0; i < this.taken.length; i++) if (!this.holds(...this.#at(i))) this.taken[i] = 1;
       for (const w of this.walls) {
         const line = w.line ?? [[w.at[0] - w.round, w.at[1] - w.round], [w.at[0] + w.round, w.at[1] + w.round]], reach = TOY + THICK;
-        const range = k => [Math.min(...line.map(v => v[k])) - reach, Math.max(...line.map(v => v[k])) + reach].map((v, i) => Math.max(0, Math.min((k ? this.deep : this.wide) - 1, Math.floor((v - this.from[k]) / CELL))));
+        const range = k => [Math.min(...line.map(v => v[k])) - reach, Math.max(...line.map(v => v[k])) + reach].map(v => Math.max(0, Math.min((k ? this.deep : this.wide) - 1, Math.floor((v - this.from[k]) / CELL))));
         const [c0, c1] = range(0), [r0, r1] = range(1);
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * this.wide + c; if (!this.taken[i] && distance(...this.#at(i), w) < reach) this.taken[i] = 1; }
       }
@@ -78,25 +85,32 @@ window.toyGround = (() => {
       }
     }
     /* Is there room for a toy right here? */
-    clear(x, z, spare = 0) { return this.#cell(x, z) >= 0 && this.walls.every(w => distance(x, z, w) >= TOY + THICK - .1 + spare); }
-    /* The closest place with room, or null. */
+    clear(x, z, spare = 0) { return this.#cell(x, z) >= 0 && this.holds(x, z, FOOT - .08) && this.walls.every(w => distance(x, z, w) >= TOY + THICK - .1 + spare); }
+    /* Is there a wall between two places? */
+    between(a, b) { return this.walls.some(w => w.line && w.line.some((p, i) => crosses(a, b, p, w.line[(i + 1) % w.line.length]))); }
+    /* The closest place with room, or null. One behind a wall counts as further away. */
     nearest(x, z) {
       let best = null, least = 1e9;
-      for (const i of this.open) { const [a, b] = this.#at(i), d = Math.hypot(a - x, b - z); if (d < least) { least = d; best = [a, b]; } }
+      for (const i of this.open) {
+        const p = this.#at(i), d = Math.hypot(p[0] - x, p[1] - z); if (d >= least) continue;
+        const far = d + (this.between([x, z], p) ? 2 : 0); if (far < least) { least = far; best = p; }
+      }
       return best;
     }
     roomOf(x, z) { const i = this.#cell(x, z); if (i >= 0 && this.room[i]) return this.room[i]; const p = this.nearest(x, z); return p ? this.room[this.#cell(...p)] : 0; }
     /* Inside a build: walls in most directions, even if a door is open. */
     indoors(x, z) {
       let hit = 0; const ways = 16;
-      for (let k = 0; k < ways; k++) {
-        const a = (k + .37) / ways * 2 * Math.PI, end = [x + Math.cos(a) * 60, z + Math.sin(a) * 60];
-        if (this.walls.some(w => w.line && w.line.some((p, i) => crosses([x, z], end, p, w.line[(i + 1) % w.line.length])))) hit++;
-      }
+      for (let k = 0; k < ways; k++) { const a = (k + .37) / ways * 2 * Math.PI; if (this.between([x, z], [x + Math.cos(a) * 60, z + Math.sin(a) * 60])) hit++; }
       return hit >= ways * .7;
     }
-    /* How high the floor is: a little higher on a tile that lies flat. */
-    height(x, z) { let y = 0; for (const f of this.floors) if (f.top > y && within(x, z, f.line)) y = f.top; return y; }
+    /* How high the feet are here: on top of the tile. */
+    height(x, z) { let y = this.y; for (const f of this.floors) if (f.top > y && touches(x, z, f, SEAM)) y = f.top; return y; }
+    /* Any free square, of one room if asked for. */
+    any(pick, room = 0) {
+      const all = room ? (this.byRoom ??= new Map()).get(room) ?? this.byRoom.set(room, this.open.filter(i => this.room[i] === room)).get(room) : this.open;
+      return all.length ? this.#at(all[Math.floor(pick() * all.length)]) : null;
+    }
     /* A free place, picked with random numbers from pick(). In one room if asked for, inside or outside if asked for. */
     place(pick, { room = 0, inside = null } = {}) {
       /* Inside is always within the outline of the build; looking only there also finds a tiny room. */
@@ -118,7 +132,50 @@ window.toyGround = (() => {
       return out.length ? out : [points[0]];
     }
     #onMap(p) { const i = this.#cell(...p); return i >= 0 && !this.taken[i] ? p : this.nearest(...p) ?? p; }
-    straight(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / .12); for (let k = 0; k <= n; k++) if (!this.clear(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .06)) return false; return true; }
+    straight(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / .12)); for (let k = 0; k <= n; k++) if (!this.clear(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .06)) return false; return true; }
   }
-  return { create: (shapes, posts) => new Ground(shapes, posts), TOY };
+
+  class Ground {
+    #shapes; #leaps = new Map(); #missed = new Map();
+    /* shapes: every tile as its corners in the room; a tile with a notch comes as its separate parts. posts: round things, such as the unicorn. */
+    constructor(shapes, posts = []) {
+      this.#shapes = shapes;
+      const span = v => v.length ? [Math.min(...v), Math.max(...v)] : [-1, 1], flat = [], area = q => [0, 1].map(k => span(q.flatMap(f => f.line.map(v => v[k]))));
+      for (const s of shapes) { const [low, high] = span(s.map(v => v[1])); if (high - low < LEVEL) flat.push({ line: hull(s.map(v => [v[0], v[2]])), low, top: high + THICK }); }
+      const xs = shapes.flatMap(s => s.map(v => v[0])).concat(posts.flatMap(p => [p.at[0] - p.round, p.at[0] + p.round])), zs = shapes.flatMap(s => s.map(v => v[2])).concat(posts.flatMap(p => [p.at[1] - p.round, p.at[1] + p.round]));
+      /* Tiles that lie level at about the same height are one storey. */
+      const storeys = [{ y: 0, floors: flat.filter(f => f.top - THICK < STEP) }];
+      for (const f of flat.filter(f => f.top - THICK >= STEP).sort((a, b) => a.low - b.low)) { const last = storeys.at(-1); if (last.y && f.low - last.y < LEVEL) last.floors.push(f); else storeys.push({ y: f.low, floors: [f] }); }
+      this.storeys = storeys.map(({ y, floors }) => new Storey(y, floors, shapes, y ? [] : posts, y ? area(floors) : [span(xs), span(zs)])).filter(s => !s.upper || s.open.length);
+    }
+    get floor() { return this.storeys[0]; }
+    /* Where somebody at this height comes to stand. */
+    under(x, z, y) { return this.storeys.findLast(s => s.y <= y + .35 && s.holds(x, z, 0)) ?? this.floor; }
+    /* The same storey as before the tiles moved a little, or null. */
+    same(old) { return !old.upper ? this.floor : this.storeys.find(s => s.upper && Math.abs(s.y - old.y) < .35) ?? null; }
+    #between(low, high) {
+      const key = low.y + '|' + high.y; if (this.#leaps.has(key)) return this.#leaps.get(key);
+      const cut = (from, to) => this.#shapes.map(s => slice(s, from, to)).filter(q => q.length).map(q => ({ line: hull(q.map(v => [v[0], v[2]])) }));
+      const top = high.y + LEAP.over + HEAD, found = { shaft: cut(low.y + STEP, top), above: cut(high.y + STEP, top) };
+      this.#leaps.set(key, found); return found;
+    }
+    /* A jump from the room somebody is in to another storey: where to start, and where to land. Nothing may be in the way:
+       straight up beside the edge, over it, and down, or the other way around. Null when no such place was found. */
+    leap(pick, from, at, to, tries = 40) {
+      const [low, high] = from.y < to.y ? [from, to] : [to, from]; if (high.y - low.y > LEAP.most) return null;
+      const { shaft, above } = this.#between(low, high), room = from.roomOf(...at), hopeless = [low.y, high.y, from === low, room].join('|'), space = TOY + THICK - .08, free = (p, walls) => walls.every(w => distance(...p, w) >= space);
+      /* Tried twice without finding a way: there is none, until the tiles move. */
+      if (this.#missed.get(hopeless) > 1) return null;
+      for (let k = 0; k < tries; k++) {
+        const u = high.any(pick, from === high ? room : 0); if (!u) return null;
+        const a = pick() * 2 * Math.PI, d = LEAP.near + pick() * (LEAP.far - LEAP.near), l = [u[0] + Math.cos(a) * d, u[1] + Math.sin(a) * d];
+        if (!low.clear(...l) || from === low && low.roomOf(...l) !== room || this.under(...l, high.y - .4) !== low || !free(l, shaft)) continue;
+        let open = true; for (let i = 1; i <= 8 && open; i++) open = free([l[0] + (u[0] - l[0]) * i / 8, l[1] + (u[1] - l[1]) * i / 8], above);
+        if (open) return from === low ? { start: l, end: u } : { start: u, end: l };
+      }
+      this.#missed.set(hopeless, (this.#missed.get(hopeless) ?? 0) + 1);
+      return null;
+    }
+  }
+  return { create: (shapes, posts) => new Ground(shapes, posts), TOY, OVER: LEAP.over };
 })();

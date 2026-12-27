@@ -43,6 +43,11 @@ window.magnetPhysics = (() => {
   const THIN = .025, THICK = .065, SKIN = .055;                // half the thickness of a tile's core, its heart, and its full size on the floor
   const FLOOR = { half: 23, top: -SKIN, lawn: -.42 };
   const FRIEND = { mass: 3, inertia: [3, 1.6, 3], middle: 1.3 };
+  /* A guest is a little toy that lives around the build. It walks by itself and only feels what touches it, until something
+     hits it or a hand takes it: then it is a real body, that swings, falls, rolls and knocks things over.
+     A thrown one is as heavy as a few tiles until it lies still, or the magnets would not feel it.
+     One that is put down gently, slower than this, lands on its feet instead of rolling away. */
+  const GUEST = { mass: .6, spin: .035, round: .33, knock: 1, throw: 15, slow: .45, roll: 2.2, gentle: 4, upright: 14, soft: 9, hand: 80, heavy: 3 };
   const REST = { speed: .1, time: .8 };
 
   /* Who can touch whom: tiles meet each other by their core, and the floor by their full size. */
@@ -204,10 +209,34 @@ window.magnetPhysics = (() => {
       const k = friend.scale, up = FRIEND.middle * k, turn = friend.turn ?? { x: 0, y: 0, z: 0, w: 1 };
       const item = body(add(friend.at, column(turned(turn), 1), up), turn, FRIEND.mass * k ** 3, FRIEND.inertia.map(i => i * k ** 5));
       item.up = up;
-      const part = (desc, y, z) => solid(desc.setTranslation(0, y * k - up, z * k), item, group(TOY, CORE | GROUND));
+      const part = (desc, y, z) => solid(desc.setTranslation(0, y * k - up, z * k), item, group(TOY, CORE | GROUND | TOY));
       part(RAPIER.ColliderDesc.cuboid(.85 * k, .3 * k, .85 * k), .33, .3);
       part(RAPIER.ColliderDesc.ball(.85 * k), 1.15, 0);
       part(RAPIER.ColliderDesc.ball(.95 * k), 2.75, .08);
+    }
+
+    const built = bodies.length, guests = new Map();  // guests come after the build and the friend, and are not part of a snapshot
+    /* From walking to tumbling, starting with some speed. */
+    function loosen(guest, speed = [0, 0, 0]) {
+      if (guest.item) return;
+      const { b, c } = guest;
+      b.setBodyType(RAPIER.RigidBodyType.Dynamic, true); c.setSensor(false);
+      b.setLinvel(xyz(speed), true); b.setAngvel(xyz([speed[2] * 1.5, 0, -speed[0] * 1.5]), true);
+      guest.item = { b, guest, mass: GUEST.mass, inertia: Array(3).fill(GUEST.spin), x: list(b.translation()), v: speed, w: [0, 0, 0], M: turned(b.rotation()), I: null };
+      guest.calm = 0; guest.careful = false; bodies.push(guest.item); wake();
+    }
+    function burden(guest, mass) {
+      const spin = GUEST.spin * mass / GUEST.mass, item = guest.item; item.mass = mass; item.inertia = Array(3).fill(spin);
+      guest.b.setAdditionalMassProperties(mass, xyz([0, 0, 0]), xyz(Array(3).fill(spin)), { x: 0, y: 0, z: 0, w: 1 }, true);
+    }
+    /* Walkers that are hit by something that moves start to tumble. */
+    function bowl() {
+      for (const g of guests.values()) {
+        if (g.item) continue;
+        let by = null;
+        world.intersectionPairsWith(g.c, other => { const i = bodies.find(i => i.b.handle === other.parent()?.handle); if (i && length(i.v) > GUEST.knock) by = i; });
+        if (by) loosen(g, clamp(add([0, 1.5, 0], by.v, .6), GUEST.throw / 2));
+      }
     }
 
     /* A point of one body held to a point of another, or to a place in the room. */
@@ -356,7 +385,8 @@ window.magnetPhysics = (() => {
       if (hand) { hand.drawn = !!gap; slip(!!gap || !!own && own.size === 1); }  // a loose tile passes by the others
       if (hand) {
         hand.aim = gap ? null : aim;
-        if (gap) hand.goal = gap.deep;
+        if (hand.wanted != null) hand.goal = hand.wanted;
+        else if (gap) hand.goal = gap.deep;
         else hand.goal = aim && !hand.stuck && catching ? Math.max(1, hand.depth + aim.deep * catching) : hand.depth;
         hand.near = found.some(m => m.a === hand.a || m.b === hand.a);
       }
@@ -402,7 +432,8 @@ window.magnetPhysics = (() => {
       const way = add(hand.way, sub(hand.finger.way, hand.way), k);
       hand.way = add([0, 0, 0], way, 1 / length(way));
       const lowest = hand.way[1] < 0 ? (.1 - hand.from[1]) / hand.way[1] : Infinity;
-      const deeper = (hand.goal - hand.depth) * (1 - Math.exp(-STEP / WRIST.deepen)), most = WRIST.reach * STEP;
+      /* A guest comes back towards the eye fast, before the finger leads it into something from behind. */
+      const deeper = (hand.goal - hand.depth) * (1 - Math.exp(-STEP / (hand.a.guest ? WRIST.deepen / 2 : WRIST.deepen))), most = WRIST.reach * (hand.a.guest && deeper < 0 ? 4 : 1) * STEP;
       hand.depth += Math.max(-most, Math.min(most, deeper));
       if (hand.depth > lowest) hand.depth = lowest;
       if (hand.goal > lowest) hand.goal = lowest;
@@ -427,7 +458,7 @@ window.magnetPhysics = (() => {
       hand.off = sine > 1e-6 ? add([0, 0, 0], axis, Math.atan2(sine, cosine) / sine) : [0, 0, 0];
       hand.J = inverse(a.I);
       hand.twist = [0, 0, 0];
-      hand.grip = hand.drawn || !hand.free ? 0 : (hand.near || hand.stuck ? WRIST.near : WRIST.firm) * Math.max(1, a.mass ** 2);
+      hand.grip = hand.drawn || !hand.free || a.guest ? 0 : (hand.near || hand.stuck ? WRIST.near : WRIST.firm) * Math.max(1, a.mass ** 2);
       if (!hand.grip) hand.angle = a.M;
     }
     function steer() {
@@ -443,7 +474,11 @@ window.magnetPhysics = (() => {
       for (const i of bodies) {
         i.x = list(i.b.translation()); i.M = turned(i.b.rotation());
         i.v = list(i.b.linvel()); i.w = list(i.b.angvel());
-        if (i !== hand?.a || !hand.free) i.v[1] -= GRAVITY * STEP;  // a loose tile weighs nothing in the hand
+        if (i !== hand?.a || !hand.free || i.guest) i.v[1] -= GRAVITY * STEP;  // a loose tile weighs nothing in the hand
+        if (i.guest?.careful) {
+          const lean = cross(column(i.M, 1), [0, 1, 0]), k = 1 - Math.exp(-STEP * 30);
+          i.w = add(i.w, sub(add([0, 0, 0], lean, GUEST.upright), i.w), k); i.v = [i.v[0] * (1 - STEP * GUEST.soft), i.v[1], i.v[2] * (1 - STEP * GUEST.soft)];
+        }
         const S = i.M.map(row => row.map((v, k) => v / i.inertia[k]));
         i.I = S.map(row => i.M.map(other => dot(row, other)));
       }
@@ -476,7 +511,7 @@ window.magnetPhysics = (() => {
         if (length(add(hand.gap, hand.way, -deep)) > STUCK.leave || !attached()) hand.stuck = false;
         const loose = !attached();
         wrist();
-        hand.strength = hand.stuck ? STUCK.strength : hand.drawn ? GAP.hand : (loose && hand.a.edges ? HAND.carry : HAND.strength) * Math.max(1, hand.a.mass);
+        hand.strength = hand.stuck ? STUCK.strength : hand.drawn ? GAP.hand : (hand.a.guest ? GUEST.hand : loose && hand.a.edges ? HAND.carry : HAND.strength) * Math.max(1, hand.a.mass);
       }
       for (let n = 0; n < PASSES; n++) {
         if (hand) { solve(hand); steer(); }
@@ -492,12 +527,14 @@ window.magnetPhysics = (() => {
       /* Move time on. Slow devices get slow motion instead of ever longer frames. Tells how many magnets let go and how many joined. */
       advance(seconds) {
         dropped = joined = 0;
+        for (const g of guests.values()) if (g.item) g.calm = length(list(g.b.linvel())) < GUEST.slow && length(list(g.b.angvel())) < GUEST.slow * 4 ? g.calm + seconds : 0;
         if (calm > REST.time && (!hand || hand.floating)) return { dropped, joined };
         for (spare = Math.min(spare + seconds, 1 / 30); spare >= STEP; spare -= STEP) {
           tick();
           const moving = bodies.some(i => length(list(i.b.linvel())) > REST.speed || length(list(i.b.angvel())) > REST.speed * 2);
           calm = moving ? 0 : calm + STEP;
         }
+        if (guests.size) bowl();
         if (hand?.floating && hand.since && !hand.turning && !hand.moving && ticks > hand.since + FLOAT.settle / STEP) this.release();
         fetch();
         return { dropped, joined };
@@ -517,14 +554,14 @@ window.magnetPhysics = (() => {
       /* Everything needed to come back to this moment, as plain data: it also fits a new simulation of the same tiles. */
       snapshot() {
         return {
-          tiles: this.tiles(), friend: this.friend(), poses: bodies.map(i => ({ x: i.x, turn: { ...i.b.rotation() } })),
+          tiles: this.tiles(), friend: this.friend(), poses: bodies.slice(0, built).map(i => ({ x: i.x, turn: { ...i.b.rotation() } })),
           bonds: bonds.map(({ a, b, ea, eb, size, ends }) => ({ a: bodies.indexOf(a), b: bodies.indexOf(b), ea, eb, size, mine: ends.map(h => h.la), theirs: ends.map(h => h.lb) })),
           floating: hand?.floating ? { n: bodies.indexOf(hand.a), angle: hand.angle } : null
         };
       },
       restore({ poses, bonds: kept, floating }) {
         this.release();
-        bodies.forEach((i, n) => {
+        bodies.slice(0, built).forEach((i, n) => {
           i.b.setTranslation(xyz(poses[n].x), true); i.b.setRotation(poses[n].turn, true);
           i.b.setLinvel(xyz([0, 0, 0]), true); i.b.setAngvel(xyz([0, 0, 0]), true);
         });
@@ -549,7 +586,8 @@ window.magnetPhysics = (() => {
         Object.assign(hand, { from, way, depth, goal: depth, finger: { from, way }, spot: point, point: hand.la, arm: sub(point, bodies[n].x), speed: 0, angle: bodies[n].M, twist: [0, 0, 0], leaving });
         hand.a.b.setAngularDamping(HAND.calm); steady(); wake();
       },
-      lead(from, way) { if (hand) hand.finger = { from, way }; wake(); },
+      /* depth: how far from the eye it should go, if the caller knows better than the magnets. */
+      lead(from, way, depth) { if (hand) { hand.finger = { from, way }; if (depth != null) hand.goal = hand.wanted = depth; } wake(); },
       /* Let go of a loose tile without dropping it. One that was only just pulled off waits to be moved
          before its magnets work again, or it would jump right back. False if the held thing is not a loose tile. */
       float() {
@@ -582,7 +620,45 @@ window.magnetPhysics = (() => {
         if (hand) hand.turning = hand.moving = null;
         wake();
       },
-      release() { hand?.a.b.setAngularDamping(AIR.turn); slip(false); hand = null; pulls = []; steady(); wake(); },
+      /* A guest comes in, by any name. tall: how high it is. */
+      welcome(id, tall) {
+        const round = Math.min(GUEST.round, tall / 2 - .02), b = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0)
+          .setAdditionalMassProperties(GUEST.mass, xyz([0, 0, 0]), xyz(Array(3).fill(GUEST.spin)), { x: 0, y: 0, z: 0, w: 1 }).setLinearDamping(AIR.slide).setAngularDamping(GUEST.roll).setCanSleep(false).setCcdEnabled(true));
+        const c = world.createCollider(RAPIER.ColliderDesc.capsule(Math.max(.01, tall / 2 - round), round).setDensity(0).setFriction(.7).setRestitution(.3).setSensor(true).setCollisionGroups(group(TOY, CORE | TOY | GROUND)), b);
+        guests.set(id, { b, c, up: tall / 2, item: null, calm: 0 });
+      },
+      dismiss(id) { const g = guests.get(id); if (!g) return; this.settle(id); world.removeRigidBody(g.b); guests.delete(id); },
+      /* Where a walking guest is now. */
+      stand(id, [x, y, z], face) {
+        const g = guests.get(id); if (!g || g.item) return;
+        g.b.setTranslation({ x, y: y + g.up + .02, z }, false); g.b.setRotation({ x: 0, y: Math.sin(face / 2), z: 0, w: Math.cos(face / 2) }, false);
+      },
+      /* A loose guest: where its feet are, how it is turned, and for how long it has been lying still. Null while it walks. */
+      guest(id) {
+        const g = guests.get(id); if (!g?.item) return null;
+        const turn = g.b.rotation(); return { at: add(list(g.b.translation()), column(turned(turn), 1), -g.up), middle: list(g.b.translation()), turn, still: hand?.a === g.item ? 0 : g.calm, careful: g.careful };
+      },
+      /* The hand takes a guest. While it is carried it passes by the tiles, instead of dragging them along. */
+      grabGuest(id, point, from, way) { const g = guests.get(id); if (!g) return; loosen(g); burden(g, GUEST.mass); g.careful = false; g.c.setCollisionGroups(group(TOY, GROUND)); this.grab(bodies.indexOf(g.item), point, from, way); },
+      /* Out of the hand, at this speed. */
+      hurl(id, speed) { const g = guests.get(id); if (!g?.item) return; this.release(); g.careful = false; burden(g, GUEST.heavy); g.b.setLinvel(xyz(clamp(speed, GUEST.throw)), true); wake(); },
+      loosen(id, speed) { const g = guests.get(id); if (g) loosen(g, speed); },
+      /* It walks by itself again. */
+      settle(id) {
+        const g = guests.get(id); if (!g?.item) return;
+        if (hand?.a === g.item) this.release();
+        burden(g, GUEST.mass);
+        bodies.splice(bodies.indexOf(g.item), 1); g.item = null;
+        g.b.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, false); g.c.setSensor(true);
+      },
+      /* gently: a guest in the hand is put down, not thrown. */
+      release(gently = false) {
+        if (hand?.a.guest) {
+          const { b, guest } = hand.a, v = clamp(list(b.linvel()), GUEST.throw); guest.careful = gently || length(v) < GUEST.gentle; guest.c.setCollisionGroups(group(TOY, CORE | TOY | GROUND));
+          b.setLinvel(xyz(guest.careful ? [0, Math.min(0, v[1]), 0] : v), true);
+        }
+        hand?.a.b.setAngularDamping(hand.a.guest ? GUEST.roll : AIR.turn); slip(false); hand = null; pulls = []; steady(); wake();
+      },
       poke(n, point, way, speed = 22) {
         const i = bodies[n];
         i.b.applyImpulseAtPoint(xyz(add([0, 0, 0], way, speed * i.mass)), xyz(point), true); wake();

@@ -1,130 +1,256 @@
-/* What the little toys do: walk, hop, look around, chat, and go in and out where a build is open.
-   Only decides; drawing and sound are up to the caller, who hears about them through tell(event). */
+/* What the little toys do: walk, hop, look around, chat, go in and out where a build is open, and jump from storey to storey.
+   Only decides; drawing, sound and real physics are up to the caller, who hears about things through tell(event). */
 window.toyTroupe = (() => {
-  const SPEED = { walk: .95, hop: 1.35, turn: 7, fall: 9 }, APART = .86, CHAT = { near: 1.5, line: 1.7, rest: 9 };
-  const QUIET = 2.4;                               // seconds between two things said, so they do not all talk at once
-  /* name: what others call it. says: its own sound. voice: pitch, and how fast it babbles. gait: hop or waddle. */
+  const SPEED = { walk: .95, hop: 1.35, turn: 7, fall: 9 }, APART = .86, LIFT = .9;
+  /* Who talks when, in seconds: between two things said by anyone, by the same toy, between two chats of one toy, and between two calls to everybody. */
+  const TALK = { quiet: .75, own: 4, chatter: 1.15, line: 1.75, rest: 5, near: 1.7, chats: 3, call: 24 };
+  /* name: what others call it. says: its own sounds and thoughts. voice: pitch. gait: hop, waddle or slide. */
   const kin = (name, says, pitch, gait = 'waddle', pace = 1) => ({ name, says, pitch, gait, pace });
   const KIND = {
-    duck: kin('Ducky', 'Quack!', 620), mintDuck: kin('Minty', 'Quack quack!', 680), coralDuck: kin('Coral', 'Quack!', 560), blueDuck: kin('Blue', 'Quack!', 500), lilacDuck: kin('Lila', 'Quack quack!', 720), swan: kin('Swan', 'Honk!', 420),
-    pig: kin('Piggy', 'Oink oink!', 330), snake: kin('Sssam', 'Hisss!', 760, 'slide', .8), lion: kin('Leo', 'Roar!', 190), monkey: kin('Coco', 'Ooh ooh!', 520, 'hop'), frog: kin('Froggy', 'Ribbit!', 240, 'hop'), hamster: kin('Fluffy', 'Squeak!', 880, 'hop'),
-    pony: kin('Pony', 'Neigh!', 380, 'hop', 1.2), bear: kin('Teddy', 'Grrr!', 170), triceratops: kin('Trixie', 'Raaa!', 210), rhino: kin('Rhino', 'Snort!', 180), elephant: kin('Ellie', 'Pawoo!', 300), deer: kin('Dotty', 'Hello!', 470, 'hop', 1.2),
-    seaDino: kin('Nessie', 'Blub blub!', 360, 'slide'), rabbit: kin('Bunny', 'Boing!', 780, 'hop', 1.25), squirrel: kin('Nutty', 'Chk chk!', 900, 'hop', 1.2), fox: kin('Foxy', 'Yip yip!', 600), whiteFox: kin('Snowy', 'Yip!', 660), sheep: kin('Woolly', 'Baaa!', 350),
-    crestDino: kin('Rocky', 'Toot!', 280), cat: kin('Kitty', 'Meow!', 700), puppy: kin('Puppy', 'Woof woof!', 420, 'hop', 1.1), turtle: kin('Shelly', 'Slow down!', 260, 'waddle', .55), crocodile: kin('Snappy', 'Snap snap!', 220), capybara: kin('Cappy', 'Mmm...', 230, 'waddle', .7),
-    snail: kin('Turbo', 'Wait for me!', 540, 'slide', .45), giraffe: kin('Gigi', 'Hello up here!', 320), tRex: kin('Rex', 'RAWR!', 160, 'hop'), longNeck: kin('Dino', 'Mooo!', 200), plateDino: kin('Spike', 'Raaa!', 230), tiger: kin('Tiggy', 'Grrr!', 250, 'hop')
+    duck: kin('Ducky', ['Quack!', 'Is there a pond?', 'I love puddles!'], 620), mintDuck: kin('Minty', ['Quack quack!', 'I smell like mint!'], 680), coralDuck: kin('Coral', ['Quack!', 'Waddle waddle!'], 560), blueDuck: kin('Blue', ['Quack!', 'Blue is the best color!'], 500), lilacDuck: kin('Lila', ['Quack quack!', 'I feel fancy today!'], 720), swan: kin('Swan', ['Honk!', 'Look how elegant I am!'], 420),
+    pig: kin('Piggy', ['Oink oink!', 'Is there any mud?', 'Snack time?'], 330), snake: kin('Sssam', ['Hisss!', 'Sssuper day!', 'No legsss, no problem!'], 760, 'slide', .8), lion: kin('Leo', ['Roar!', 'I am the king!', 'Do you like my hair?'], 190), monkey: kin('Coco', ['Ooh ooh!', 'Banana?', 'I can climb anything!'], 520, 'hop'), frog: kin('Froggy', ['Ribbit!', 'I’m the best jumper!', 'Boing boing!'], 240, 'hop'), hamster: kin('Fluffy', ['Squeak!', 'My cheeks are full!', 'I’m so fluffy!'], 880, 'hop'),
+    pony: kin('Pony', ['Neigh!', 'Gallop, gallop!', 'Want a ride?'], 380, 'hop', 1.2), bear: kin('Teddy', ['Grrr!', 'Bear hug?', 'I want honey!'], 170), triceratops: kin('Trixie', ['Raaa!', 'Three horns, see?'], 210), rhino: kin('Rhino', ['Snort!', 'Careful, I’m pointy!'], 180), elephant: kin('Ellie', ['Pawoo!', 'I never forget a friend!', 'Splash!'], 300), deer: kin('Dotty', ['Hello!', 'Count my spots!', 'Tippy toes!'], 470, 'hop', 1.2),
+    seaDino: kin('Nessie', ['Blub blub!', 'Where is the lake?'], 360, 'slide'), rabbit: kin('Bunny', ['Boing!', 'Hop hop hop!', 'Any carrots?'], 780, 'hop', 1.25), squirrel: kin('Nutty', ['Chk chk!', 'I hid a nut here!', 'Where is my nut?'], 900, 'hop', 1.2), fox: kin('Foxy', ['Yip yip!', 'I have a clever plan!'], 600), whiteFox: kin('Snowy', ['Yip!', 'Will it snow?'], 660), sheep: kin('Woolly', ['Baaa!', 'My coat is so warm!', 'Counting myself: one!'], 350),
+    crestDino: kin('Rocky', ['Toot!', 'Listen to my horn!'], 280), cat: kin('Kitty', ['Meow!', 'Purrr...', 'Nap time soon?'], 700), puppy: kin('Puppy', ['Woof woof!', 'Throw the ball!', 'Best day ever!'], 420, 'hop', 1.1), turtle: kin('Shelly', ['Slow down!', 'I’m going fast!', 'My house is on my back!'], 260, 'waddle', .55), crocodile: kin('Snappy', ['Snap snap!', 'See my big smile?'], 220), capybara: kin('Cappy', ['Mmm...', 'So relaxing...', 'No rush.'], 230, 'waddle', .7),
+    snail: kin('Turbo', ['Wait for me!', 'Vroom vroom!', 'I’m nearly there!'], 540, 'slide', .45), giraffe: kin('Gigi', ['Hello up here!', 'I can see far away!', 'How is it down there?'], 320), tRex: kin('Rex', ['RAWR!', 'My arms are too short!', 'High five? Oh.'], 160, 'hop'), longNeck: kin('Dino', ['Mooo!', 'Leaves, please!'], 200), plateDino: kin('Spike', ['Raaa!', 'Do you like my plates?'], 230), tiger: kin('Tiggy', ['Grrr!', 'Stripes are cool!'], 250, 'hop'),
+    penguin: kin('Pip', ['Brrr!', 'Is it cold enough?', 'Slip and slide!'], 560), panda: kin('Bamboo', ['Munch munch!', 'Roly poly!'], 260), koala: kin('Kiki', ['Yaaawn...', 'Hug the wall!'], 340, 'waddle', .7), bee: kin('Buzzy', ['Bzzz!', 'I smell flowers!', 'Bzz-bzz-busy!'], 820, 'hop', 1.2), ladybug: kin('Dot', ['Bip bip!', 'I bring good luck!'], 860), octopus: kin('Octo', ['Blup!', 'Eight arms, eight hugs!'], 480, 'slide', .9),
+    crab: kin('Pinchy', ['Click clack!', 'Snip snap!', 'Sideways is best!'], 600), owl: kin('Hoot', ['Hoo hoo!', 'Who? Who?', 'I’m very wise.'], 390), cow: kin('Daisy', ['Moo!', 'Is there any grass?', 'Milkshake?'], 210), hedgehog: kin('Prickle', ['Sniff sniff!', 'Careful, I tickle!'], 740), whale: kin('Wally', ['Wooo-ooo!', 'Splish splash!', 'I’m a tiny whale!'], 180, 'slide', .8), parrot: kin('Polly', ['Squawk!', 'Hello! Hello!', 'Polly wants a cracker!'], 800, 'hop')
   };
   const LINES = {
-    walk: ['Let’s play!', 'La la la!', 'Follow me!', 'Wheee!', 'What a nice day!', 'So many colors!'],
-    goIn: ['Let’s go inside!', 'I see a door!', 'Who is in there?'], cameIn: ['Nice house!', 'It’s cozy in here!', 'I’m home!'],
-    goOut: ['Let’s go outside!', 'This way out!'], cameOut: ['Hello, sunshine!', 'Fresh air!', 'I’m outside!'],
-    shutIn: ['Where is the door?', 'Open the door!', 'Let me out!'], shutOut: ['Knock knock!', 'Can I come in?', 'Open the door!'],
-    bump: ['Oops!', 'Whoa!', 'Watch out!'], poke: ['Hee hee!', 'That tickles!', 'Again!', 'Boing!'], lift: ['I’m flying!', 'Wheee!', 'Up, up, up!'], land: ['Ta-da!', 'Here I am!', 'That was fun!'],
-    reply: ['Hee hee!', 'Yes, let’s play!', 'You too!', 'Race you!', 'Me too!']
+    walk: ['Let’s play!', 'La la la!', 'Follow me!', 'Wheee!', 'What a nice day!', 'So many colors!', 'I’m exploring!', 'What’s over there?', 'Left, right, left, right!', 'Who built this? Wow!', 'I love magnets!', 'Click, click, click!', 'Where is everybody?', 'Tra la la!', 'I’m on an adventure!'],
+    still: ['Hmm...', 'I’m thinking!', 'Just resting!', 'Look at me!', 'This is my favorite spot!', 'Can you see me?', 'Let’s build more!', 'I want to dance!', 'Hello, you!', 'What shall we do?', 'It’s so pretty here!', 'Tap me!'],
+    inside: ['Hello-o-o! An echo!', 'This is my room!', 'I can see through the walls!', 'Let’s have a tea party!', 'Shh, I’m hiding!', 'So cozy!', 'Everything looks colorful in here!'],
+    high: ['I can see everything!', 'We’re so high up!', 'Hello down there!', 'I’m the king of the castle!', 'Don’t look down!', 'What a view!', 'Top floor!', 'I can touch the clouds!'],
+    goIn: ['Let’s go inside!', 'I see a door!', 'Who is in there?', 'In we go!'], cameIn: ['Nice house!', 'It’s cozy in here!', 'I’m home!', 'Hello? Anybody home?'],
+    goOut: ['Let’s go outside!', 'This way out!', 'Bye-bye, house!'], cameOut: ['Hello, sunshine!', 'Fresh air!', 'I’m outside!', 'Freedom!'],
+    goUp: ['I’m going up!', 'Watch me jump!', 'Three, two, one...', 'Super jump!'], cameUp: ['I made it!', 'Ta-da!', 'So high!', 'Look at me up here!'],
+    goDown: ['Down I go!', 'Look out below!', 'Geronimo!'], cameDown: ['Phew!', 'That was fun!', 'Again, again!', 'Perfect landing!'],
+    shutIn: ['Where is the door?', 'Open the door!', 'Let me out!', 'We need a door here!', 'Pull off a wall!'], shutOut: ['Knock knock!', 'Can I come in?', 'Open the door!', 'Is anybody home?'],
+    bump: ['Oops!', 'Whoa!', 'Watch out!', 'Hey, that moved!'], poke: ['Hee hee!', 'That tickles!', 'Again!', 'Boing!', 'You found me!', 'Hi there!'],
+    lift: ['I’m flying!', 'Wheee!', 'Up, up, up!', 'Where are we going?', 'I’m a rocket!', 'Hold me tight!'], land: ['Here I am!', 'Nice spot!', 'Thank you!', 'What a ride!'],
+    fall: ['Aaaah!', 'Whoaaa!', 'Where did the floor go?', 'Uh-oh!'], hit: ['Ouch!', 'Bonk!', 'Hey!', 'I’m rolling!'], up: ['I’m okay!', 'Phew!', 'Do it again!', 'So dizzy...', 'That was wild!', 'Ta-da!']
   };
-  const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+  /* Little conversations: one line each in turn. {me} is who speaks, {you} the other. */
+  const CHATS = [
+    ['Hi, {you}!', 'Hi, {you}!', 'Want to play?', 'Yes, yes, yes!'], ['Hi, {you}!', 'Oh, hello!', 'I like your color!', 'Thank you!'], ['Knock knock!', 'Who’s there?', 'It’s me, {me}!', 'Hee hee!'],
+    ['Race you!', 'I’m faster!', 'No, I am!'], ['Have you seen {else}?', 'Over there, I think!', 'Thanks, {you}!'], ['What are you doing?', 'I’m building a castle!', 'Can I help?', 'Of course!'],
+    ['Are you hungry?', 'Always!', 'Me too!'], ['Let’s be best friends!', 'We already are!', 'Hooray!'], ['Psst! A secret!', 'Tell me!', 'Tiles are magnets!', 'Wow!'],
+    ['Can you jump?', 'Watch this!', 'Amazing!'], ['I’m bigger than you!', 'No, I’m bigger!', 'We’re both big!'], ['Do you live here?', 'Yes, upstairs!', 'So fancy!'],
+    ['What’s your name?', 'I’m {me}!', 'I’m {me}! Nice to meet you!'], ['Hide and seek?', 'You count!', 'One, two, three...'], ['It’s your birthday?', 'No, it’s every day!', 'Cake for everyone!'],
+    ['Do you hear that?', 'Click!', 'It’s the magnets!'], ['Tag! You’re it!', 'Hey! No fair!', 'Hee hee hee!'], ['Which color is best?', 'Rainbow!', 'Good answer!'],
+    ['I’m a bit scared.', 'Take my hand!', 'Better now!'], ['Tell me a joke!', 'What do you call a magnet?', 'What?', 'Very attractive!'], ['Where to now?', 'Follow me!', 'Okay, {you}!'],
+    ['Good night!', 'But it’s daytime!', 'Oh! Good morning!'], ['You’re so cute!', 'No, you are!', 'Aww!'], ['Shall we go inside?', 'Is there a door?', 'Let’s look!']
+  ];
+  /* Now and then one of them calls, and everybody does something. */
+  const CALLS = [['Everybody jump!', 'Boing!', t => t.jump(3.6, 3)], ['Who wants to play?', 'Me!', t => t.jump(3)], ['Dance party!', 'Woo-hoo!', t => { t.dance = 3.2; }], ['Say hello!', 'Hello!', t => t.jump(2.6)]];
+  const angle = a => Math.atan2(Math.sin(a), Math.cos(a)), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let born = 0;
 
   class Toy {
-    constructor(kind, at, y) { Object.assign(this, { kind, ...KIND[kind], at, y, up: 0, face: Math.random() * 6.3, squash: 0, lean: 0, stride: Math.random() * 6, path: [], wait: Math.random() * 1.5, jumps: 0, climb: 0, inside: false, chatted: -9, stuck: 0, held: false, wish: null, look: null }); }
+    /* storey: what it stands on. y: how high its feet are when it stands. up: how far above that it is in a jump. */
+    constructor(kind, at, storey) { Object.assign(this, { id: ++born, kind, ...KIND[kind], at, storey, y: storey.height(...at), up: 0, size: 1, face: Math.random() * 6.3, squash: 0, lean: 0, stride: Math.random() * 6, path: [], wait: Math.random() * 1.5, jumps: 0, climb: 0, dance: 0, inside: storey.indoors(...at), chatted: -9, spoke: -9, stuck: 0, held: false, loose: false, fly: null, leap: null, wish: null, look: null }); }
     get moving() { return this.path.length > 0; }
-    jump(power = 3.2, times = 1) { if (this.up <= 0) { this.climb = power; this.up = .001; } this.jumps = times - 1; this.power = power; }
+    /* Free to do what it likes: not in the hand, not tumbling about, not in the air between two storeys. */
+    get free() { return !this.held && !this.loose && !this.fly; }
+    /* Where it is, or will land. */
+    get spot() { return this.fly ? this.fly.to : this.at; }
+    get level() { return this.fly ? this.fly.y1 : this.y; }
+    jump(power = 3.2, times = 1) { if (this.fly) return; if (this.up <= 0) { this.climb = power; this.up = .001; } this.jumps = times - 1; this.power = power; }
   }
 
   class Troupe {
     constructor(ground, kinds, tell, pick = Math.random) {
-      this.ground = ground; this.tell = tell; this.pick = pick; this.toys = []; this.time = 0; this.spoke = -9;
-      kinds.forEach((kind, i) => {
-        /* About half of them start inside, if there is an inside. */
-        const at = this.#freeSpot(i % 2 ? { inside: true } : { inside: false }) ?? this.#freeSpot({});
-        if (!at) return;
-        const toy = new Toy(kind, at, ground.height(...at)); toy.inside = ground.indoors(...at); toy.up = 1.6 + i * .5; this.toys.push(toy);
-      });
+      this.ground = ground; this.tell = tell; this.pick = pick; this.toys = []; this.time = 0; this.spoke = -9; this.chats = []; this.called = 0; this.chattered = 0; this.later = [];
+      this.add(kinds);
     }
-    #freeSpot(where) { for (let k = 0; k < 12; k++) { const p = this.ground.place(this.pick, where); if (p && this.toys.every(t => Math.hypot(t.at[0] - p[0], t.at[1] - p[1]) > APART)) return p; } return null; }
+    /* Let more of them out, spread over the whole build: some around it, some inside, and some on every storey. Returns the new ones. */
+    add(kinds) {
+      const g = this.ground, homes = [{ s: g.floor, inside: true }, ...g.storeys.slice(1).map(s => ({ s, inside: null })), { s: g.floor, inside: false }], fresh = [];
+      for (const kind of kinds) {
+        /* The place with the fewest toys for its size comes first, but the floor around the build may hold more of them. */
+        const load = h => { const n = this.toys.filter(t => h.s.upper ? Math.abs(t.level - h.s.y) < .4 : !t.storey.upper && t.inside === h.inside).length; return (n + 1) / (h.s.upper ? 1 + Math.min(1.2, h.s.open.length / 160) : h.inside ? 1.3 : 2.4) + this.pick() * .2; };
+        for (const h of homes.map(h => [load(h), h]).sort((a, b) => a[0] - b[0]).map(q => q[1])) {
+          const at = this.#freeSpot(h.s, h.inside); if (!at) continue;
+          const toy = new Toy(kind, at, h.s); toy.size = -.12 * fresh.length; this.toys.push(toy); fresh.push(toy); break;
+        }
+      }
+      return fresh;
+    }
+    #level(a, b) { return Math.abs(a.level - b.level) < 1; }
+    #freeSpot(storey, inside) { for (let k = 0; k < 14; k++) { const p = inside === null ? storey.any(this.pick) : storey.place(this.pick, { inside }); if (p && this.#vacant(p, storey.y)) return p; } return null; }
+    #vacant(p, y, but) { return this.toys.every(t => t === but || t.held || Math.abs(t.level - y) > 1 || far(t.spot, p) > APART); }
     #any(list) { return list[Math.floor(this.pick() * list.length)]; }
     #say(toy, words, now) {
-      if (!now && this.time - this.spoke < QUIET) return false;
-      this.spoke = this.time; toy.squash = .5; this.tell({ kind: 'say', toy, words }); return true;
+      if (!now && (this.time - this.spoke < TALK.quiet || this.time - toy.spoke < TALK.own)) return false;
+      this.spoke = toy.spoke = this.time; toy.squash = Math.max(toy.squash, .5); this.tell({ kind: 'say', toy, words }); return true;
     }
-    /* The tiles have moved. Whoever is in the way hops aside, and everyone looks for a new way. */
+    /* Something that fits where a toy is right now. */
+    #thought(t) {
+      const k = this.pick();
+      if (k < .3) return this.#any(t.says);
+      if (t.storey.upper && k < .65) return this.#any(LINES.high);
+      if (t.inside && k < .65) return this.#any(LINES.inside);
+      return this.#any(t.moving ? LINES.walk : LINES.still);
+    }
+    /* The tiles have moved. Whoever is in the way hops aside, whoever lost the floor falls, and everyone looks for a new way. */
     changed(ground) {
       this.ground = ground;
       for (const t of this.toys) {
-        if (t.held) continue;
-        if (!ground.clear(...t.at)) { const p = ground.nearest(...t.at); if (p) { t.path = [p]; t.dodge = true; t.jump(3.4); this.#say(t, this.#any(LINES.bump)); } }
-        else if (t.moving && !t.dodge) { const to = t.path.at(-1); t.path = ground.route(t.at, to) ?? []; }
+        if (t.fly) { t.fly.s = ground.under(...t.fly.to, t.fly.y1); continue; }
+        if (!t.free) continue;
+        const s = ground.under(...t.at, t.y), y = s.height(...t.at); t.leap = null;
+        if (y < t.y - .4) { t.path = []; t.storey = s; if (t.up <= 0) t.climb = 0; t.up += t.y - y; t.y = y; t.fell = true; this.#say(t, this.#any(LINES.fall), true); this.tell({ kind: 'fall', toy: t }); if (t.loose) continue; }
+        t.storey = s;
+        if (!s.clear(...t.at)) { if (!t.dodge || !t.moving) this.#aside(t); }
+        else if (t.moving && !t.dodge) t.path = s.route(t.at, t.path.at(-1)) ?? [];
       }
     }
-    /* Somewhere to go: often through an open door, otherwise just around. */
+    /* To the closest place with room: a quick step, or a jump if it is far or behind a wall. */
+    #aside(t, words = LINES.bump) {
+      const p = t.storey.nearest(...t.at), s = p ? t.storey : this.ground.floor, to = p ?? s.nearest(...t.at); if (!to) return;
+      this.#say(t, this.#any(words)); t.path = [];
+      if (p && far(p, t.at) < 1.1 && !s.between(t.at, p)) { t.path = [p]; t.dodge = true; t.jump(3.4); }
+      else this.#launch(t, to, s, 1.6);
+    }
+    /* A jump that ends on another storey, or over something. It goes up beside the edge, across at the top, and down. */
+    #launch(t, to, s, over = .5) {
+      const y0 = t.y + Math.max(0, t.up), y1 = s.height(...to), top = Math.max(y0, y1) + over, rise = Math.sqrt(2 * (top - y0) / SPEED.fall), drop = Math.sqrt(2 * (top - y1) / SPEED.fall), across = Math.min(rise, drop);
+      t.fly = { from: [...t.at], to, s, y0, y1, top, rise, time: 0, start: rise - across, across: Math.max(.1, 2 * across), end: rise + drop, wall: t.storey !== s }; t.up = 0; t.climb = 0; t.path = []; t.leap = null; t.dodge = false; t.squash = .8;
+    }
+    #soar(t, dt) {
+      const f = t.fly; f.time += dt;
+      const k = Math.max(0, Math.min(1, (f.time - f.start) / f.across)); t.at = [f.from[0] + (f.to[0] - f.from[0]) * k, f.from[1] + (f.to[1] - f.from[1]) * k];
+      t.y = f.top - SPEED.fall / 2 * (f.time - f.rise) ** 2; t.face += angle(Math.atan2(f.to[0] - f.from[0], f.to[1] - f.from[1]) - t.face) * Math.min(1, dt * SPEED.turn);
+      if (f.time < f.end) return;
+      const was = t.storey; t.fly = null; t.at = f.to; t.storey = this.ground.under(...f.to, f.y1); const y = t.storey.height(...f.to); t.up = Math.max(0, f.y1 - y); t.y = y; t.squash = 1; t.wait = .8 + this.pick() * 2;
+      t.inside = t.storey.indoors(...t.at);
+      if (was.y !== t.storey.y) this.#say(t, this.#any(t.storey.y > was.y ? LINES.cameUp : LINES.cameDown), true);
+      /* The tiles may have moved while it was in the air. */
+      if (!t.storey.clear(...t.at)) this.#aside(t);
+    }
+    /* Somewhere to go: another storey, through an open door, or just around. */
     #plan(t) {
-      const g = this.ground, room = g.roomOf(...t.at), through = this.pick() < .6 && g.place(this.pick, { room, inside: !t.inside });
-      const to = through || g.place(this.pick, { room }); t.wish = through ? !t.inside : null;
+      const s = t.storey, room = s.roomOf(...t.at); t.stuck = 0; t.wish = null;
+      /* Off the map, such as far out on the floor after the build got smaller: back onto it first. */
+      if (!s.clear(...t.at)) return this.#aside(t, LINES.walk);
+      if (this.pick() < .45 && this.#climb(t)) return;
+      const through = this.pick() < .6 && s.place(this.pick, { room, inside: !t.inside }), to = through || s.any(this.pick, room);
       if (!to) { t.wait = 1; return; }
-      t.path = g.route(t.at, to) ?? []; t.stuck = 0;
+      if (through) t.wish = !t.inside;
+      t.path = s.route(t.at, to) ?? [];
       if (through) this.#say(t, this.#any(t.inside ? LINES.goOut : LINES.goIn));
-      else if (this.pick() < .4) {
+      else if (this.pick() < .3) {
         /* Shut in, or shut out: the other side exists but cannot be reached. */
-        const shut = !g.place(this.pick, { room, inside: !t.inside }) && g.place(this.pick, { inside: !t.inside });
-        this.#say(t, shut && this.pick() < .6 ? this.#any(t.inside ? LINES.shutIn : LINES.shutOut) : this.pick() < .5 ? t.says : this.#any(LINES.walk));
+        const shut = !s.place(this.pick, { room, inside: !t.inside }) && s.place(this.pick, { inside: !t.inside });
+        this.#say(t, shut ? this.#any(t.inside ? LINES.shutIn : LINES.shutOut) : this.#thought(t));
       }
+    }
+    /* Plan a jump to another storey, rather to an empty one. The last one on a storey stays, so none is left empty for long. */
+    #climb(t) {
+      const g = this.ground, count = s => this.toys.filter(o => Math.abs(o.level - s.y) < .4).length; if (g.storeys.length < 2 || t.storey.upper && count(t.storey) < 2) return false;
+      const others = g.storeys.filter(s => s !== t.storey).map(s => [(s.upper ? count(s) : 1) + this.pick() * 1.5, s]).sort((a, b) => a[0] - b[0]);
+      for (const [, s] of others.slice(0, 2)) {
+        const way = g.leap(this.pick, t.storey, t.at, s); if (!way) continue;
+        const path = t.storey.route(t.at, way.start); if (!path) continue;
+        t.path = path; t.leap = { to: way.end, s }; this.#say(t, this.#any(s.y > t.storey.y ? LINES.goUp : LINES.goDown)); return true;
+      }
+      return false;
     }
     #walk(t, dt) {
-      const [x, z] = t.path[0], dx = x - t.at[0], dz = z - t.at[1], far = Math.hypot(dx, dz);
-      if (far < .06) { t.path.shift(); t.dodge = false; if (!t.path.length) this.#arrive(t); return; }
+      const [x, z] = t.path[0], dx = x - t.at[0], dz = z - t.at[1], left = Math.hypot(dx, dz);
+      if (left < .06) { t.path.shift(); t.dodge = false; if (!t.path.length) this.#arrive(t); return; }
       const want = Math.atan2(dx, dz), off = angle(want - t.face); t.face += off * Math.min(1, SPEED.turn * dt);
-      const hop = t.gait === 'hop', speed = (hop ? SPEED.hop : SPEED.walk) * t.pace * (t.dodge ? 1.8 : Math.max(.15, Math.cos(off))), go = Math.min(far, speed * dt), next = [t.at[0] + dx / far * go, t.at[1] + dz / far * go];
-      const block = t.dodge ? null : this.toys.find(o => o !== t && !o.held && Math.hypot(o.at[0] - next[0], o.at[1] - next[1]) < APART && Math.hypot(o.at[0] - next[0], o.at[1] - next[1]) < Math.hypot(o.at[0] - t.at[0], o.at[1] - t.at[1]));
-      if (block) return this.#meet(t, block, dt, [dx / far, dz / far]);
-      if (!t.dodge && !this.ground.clear(...next)) { t.path = []; t.wait = .3; return; }
+      const hop = t.gait === 'hop', speed = (hop ? SPEED.hop : SPEED.walk) * t.pace * (t.dodge ? 1.8 : Math.max(.15, Math.cos(off))), go = Math.min(left, speed * dt), next = [t.at[0] + dx / left * go, t.at[1] + dz / left * go];
+      const block = t.dodge ? null : this.toys.find(o => o !== t && !o.held && this.#level(o, t) && far(o.spot, next) < APART && far(o.spot, next) < far(o.spot, t.at));
+      if (block) return this.#meet(t, block, dt, [dx / left, dz / left]);
+      if (!t.dodge && !t.storey.clear(...next)) { t.path = []; t.leap = null; t.wait = .3; return; }
       t.at = next; t.stride += speed * dt * (hop ? 0 : 7.5); t.stuck = Math.max(0, t.stuck - dt);
       if (hop && t.up <= 0) t.jump(1.9);
     }
+    #canChat(t) { return t.free && !t.look && !t.leap && this.time - t.chatted > TALK.rest; }
     /* Somebody is in the way: step around them, or stop for a chat. */
     #meet(t, o, dt, way) {
       t.stuck += dt;
-      if (!o.moving && !o.look && !t.look && this.time - Math.max(t.chatted, o.chatted) > CHAT.rest && this.pick() < .5) return this.#chat(t, o);
+      if (!o.moving && this.#canChat(t) && this.#canChat(o) && this.chats.length < TALK.chats && this.pick() < .7) return this.#chat(t, o);
       const side = Math.sign(way[0] * (o.at[1] - t.at[1]) - way[1] * (o.at[0] - t.at[0])) || 1, next = [t.at[0] + way[1] * side * dt * .8, t.at[1] - way[0] * side * dt * .8];
-      if (this.ground.clear(...next) && this.toys.every(p => p === t || Math.hypot(p.at[0] - next[0], p.at[1] - next[1]) > Math.min(APART, Math.hypot(p.at[0] - t.at[0], p.at[1] - t.at[1])))) { t.at = next; t.stride += dt * 6; }
-      if (t.stuck > 1.6) { t.path = []; t.wait = this.pick(); t.stuck = 0; }
+      if (t.storey.clear(...next) && this.toys.every(p => p === t || !this.#level(p, t) || far(p.at, next) > Math.min(APART, far(p.at, t.at)))) { t.at = next; t.stride += dt * 6; }
+      if (t.stuck > 1.6) { t.path = []; t.leap = null; t.wait = this.pick(); t.stuck = 0; }
     }
     #chat(a, b) {
-      const lines = [[a, `Hi, ${b.name}!`], [b, this.pick() < .5 ? `Hi, ${a.name}!` : b.says], [a, this.#any(LINES.reply)]];
-      for (const [t, o] of [[a, b], [b, a]]) { t.path = []; t.look = o; t.chatted = this.time; t.wait = lines.length * CHAT.line; }
-      this.talk = { lines, next: this.time };
+      const other = this.toys.filter(t => t !== a && t !== b), third = other.length ? this.#any(other).name : 'Teddy', script = this.#any(CHATS);
+      const lines = script.map((words, i) => { const [me, you] = i % 2 ? [b, a] : [a, b]; return [me, words.replace('{you}', you.name).replace('{me}', me.name).replace('{else}', third)]; });
+      for (const [t, o] of [[a, b], [b, a]]) { t.path = []; t.look = o; t.chatted = this.time + lines.length * TALK.line; t.wait = lines.length * TALK.line + this.pick(); }
+      this.chats.push({ a, b, lines, next: this.time });
+    }
+    #talk() {
+      this.chats = this.chats.filter(c => {
+        if (!c.a.free || !c.b.free) c.lines = [];
+        else if (this.time < c.next) return true;
+        const line = c.lines.shift(); if (line) { this.#say(...line, true); c.next = this.time + TALK.line; return true; }
+        c.a.look = c.b.look = null; return false;
+      });
+      this.later = this.later.filter(([time, what]) => this.time < time || (what(), false));
+      if (this.time - this.called > TALK.call && this.toys.length > 2) {
+        this.called = this.time; const [call, answer, act] = this.#any(CALLS), free = this.toys.filter(t => t.free && !t.look); if (!free.length) return;
+        const who = this.#any(free); this.#say(who, call, true); act(who);
+        free.filter(t => t !== who).forEach((t, i) => this.later.push([this.time + .7 + i * .12 + this.pick() * .3, () => { if (!t.free) return; t.path = []; t.leap = null; t.wait = 2; act(t); if (i < 4) this.#say(t, answer, true); }])); return;
+      }
+      /* There is always somebody with something to say. */
+      if (this.time - this.chattered > TALK.chatter) { this.chattered = this.time; const quiet = this.toys.filter(t => t.free && !t.look && this.time - t.spoke > TALK.own); if (quiet.length) { const t = this.#any(quiet); this.#say(t, this.#thought(t)); } }
     }
     #arrive(t) {
-      t.wait = .6 + this.pick() * 2.4;
+      if (t.leap) { const { to, s } = t.leap; t.leap = null; if (this.#vacant(to, s.y, t)) return this.#launch(t, to, s); }
+      t.wait = .5 + this.pick() * 2.2;
       if (this.pick() < .35) t.jump(3, 1 + Math.floor(this.pick() * 3));
-      const near = this.toys.find(o => o !== t && !o.held && !o.look && !this.talk && Math.hypot(o.at[0] - t.at[0], o.at[1] - t.at[1]) < CHAT.near && this.time - Math.max(t.chatted, o.chatted) > CHAT.rest && this.ground.straight(t.at, t.at));
+      const near = this.chats.length < TALK.chats && this.#canChat(t) && this.toys.find(o => o !== t && this.#canChat(o) && this.#level(o, t) && far(o.at, t.at) < TALK.near && !t.storey.between(t.at, o.at));
       if (near) this.#chat(t, near);
     }
     /* Toys never stand in each other. */
     #part(dt) {
       for (const a of this.toys) for (const b of this.toys) {
-        if (a === b || a.held || b.held) continue;
+        if (a === b || !a.free || !b.free || !this.#level(a, b)) continue;
         const dx = a.at[0] - b.at[0], dz = a.at[1] - b.at[1], d = Math.hypot(dx, dz) || .01; if (d >= APART - .06) continue;
-        const k = Math.min(APART - d, dt * 1.6) / d, next = [a.at[0] + (dx || .01) * k, a.at[1] + dz * k]; if (this.ground.clear(...next)) a.at = next;
+        const k = Math.min(APART - d, dt * 1.6) / d, next = [a.at[0] + (dx || .01) * k, a.at[1] + dz * k]; if (a.storey.clear(...next)) a.at = next;
       }
     }
     advance(dt) {
-      dt = Math.min(dt, .05); this.time += dt;
-      if (this.talk && this.time >= this.talk.next) { const line = this.talk.lines.shift(); if (line && !line[0].held) this.#say(...line, true); this.talk.next = this.time + CHAT.line; if (!line) { for (const t of this.toys) t.look = null; this.talk = null; } }
+      dt = Math.min(dt, .05); this.time += dt; this.#talk();
       for (const t of this.toys) {
-        if (!t.held) {
-          if (t.up > 0) { t.climb -= SPEED.fall * dt; t.up += t.climb * dt; if (t.up <= 0) { t.up = 0; t.squash = Math.min(1, -t.climb / 3.4); t.climb = 0; if (t.jumps > 0) t.jump(t.power, t.jumps); } }
+        /* A new one pops up out of the floor, one after the other. */
+        if (t.size < 1) { const small = t.size <= 0; t.size = Math.min(1, t.size + dt * 3); if (t.size <= 0) continue; if (small) { t.jump(3); this.tell({ kind: 'pop', toy: t }); } }
+        if (t.fly) this.#soar(t, dt);
+        else if (t.free) {
+          if (t.up > 0) { t.climb -= SPEED.fall * dt; t.up += t.climb * dt; if (t.up <= 0) { t.up = 0; t.squash = Math.min(1, -t.climb / 3.4); t.climb = 0; if (t.fell) { t.fell = false; t.wait = 1; this.#say(t, this.#any(LINES.up), true); } if (t.jumps > 0) t.jump(t.power, t.jumps); } }
           if (t.look) t.face += angle(Math.atan2(t.look.at[0] - t.at[0], t.look.at[1] - t.at[1]) - t.face) * Math.min(1, SPEED.turn * dt);
-          if (t.moving) this.#walk(t, dt); else if ((t.wait -= dt) <= 0 && !t.look) this.#plan(t);
-          const y = this.ground.height(...t.at); t.y += (y - t.y) * Math.min(1, dt * 14);
-          const inside = this.ground.indoors(...t.at); if (inside !== t.inside) { t.inside = inside; if (t.wish === inside) { t.wish = null; this.#say(t, this.#any(inside ? LINES.cameIn : LINES.cameOut)); } }
+          if (t.dance > 0) { t.dance -= dt; t.face += dt * 6; if (t.up <= 0) t.jump(1.8); }
+          if (t.moving) this.#walk(t, dt); else if ((t.wait -= dt) <= 0 && !t.look && t.up <= 0) this.#plan(t);
+          if (!t.fly) {
+            const y = t.storey.height(...t.at); t.y += (y - t.y) * Math.min(1, dt * 14);
+            const inside = t.storey.indoors(...t.at); if (inside !== t.inside) { t.inside = inside; if (t.wish === inside) { t.wish = null; this.#say(t, this.#any(inside ? LINES.cameIn : LINES.cameOut), true); } }
+          }
         }
-        t.squash *= Math.exp(-dt * 9); t.lean += ((t.moving && t.gait === 'waddle' ? Math.sin(t.stride) * .13 : 0) - t.lean) * Math.min(1, dt * 16);
+        t.squash *= Math.exp(-dt * 9); t.lean += ((t.free && t.moving && t.gait === 'waddle' ? Math.sin(t.stride) * .13 : 0) - t.lean) * Math.min(1, dt * 16);
       }
       this.#part(dt);
     }
+    #stop(t) { t.path = []; t.look = t.fly = t.leap = t.wish = null; t.dodge = t.fell = false; t.climb = t.dance = t.jumps = 0; }
     /* A finger: tap to make it jump, or carry it somewhere else. */
-    poke(t) { t.path = []; t.wait = 1.6; t.jump(3.6, 2); this.#say(t, this.pick() < .5 ? t.says : this.#any(LINES.poke), true); }
-    lift(t) { t.held = true; t.path = []; t.look = null; t.up = .9; t.climb = 0; this.#say(t, this.#any(LINES.lift), true); }
-    carry(t, at) { t.face += angle(Math.atan2(at[0] - t.at[0], at[1] - t.at[1]) - t.face) * Math.min(.2, Math.hypot(at[0] - t.at[0], at[1] - t.at[1]) * 2); t.at = at; }
-    put(t) { const p = this.ground.clear(...t.at) ? t.at : this.ground.nearest(...t.at); if (p) t.at = p; t.held = false; t.y = this.ground.height(...t.at); t.inside = this.ground.indoors(...t.at); t.wait = 1.2; this.#say(t, this.#any(LINES.land), true); }
+    poke(t) { if (!t.free) return; t.path = []; t.leap = null; t.wait = 1.6; t.jump(3.6, 2); this.#say(t, this.pick() < .5 ? this.#any(t.says) : this.#any(LINES.poke), true); }
+    lift(t) { this.#stop(t); t.held = true; t.up = LIFT; this.#say(t, this.#any(LINES.lift), true); }
+    /* Over a place on some storey. */
+    carry(t, at, storey) { const d = far(at, t.at); t.face += angle(Math.atan2(at[0] - t.at[0], at[1] - t.at[1]) - t.face) * Math.min(.2, d * 2); t.at = at; t.storey = storey; t.y = storey.y; }
+    put(t) {
+      const s = t.storey, p = s.clear(...t.at) ? t.at : s.nearest(...t.at); if (p) t.at = p;
+      t.held = false; t.y = s.height(...t.at); t.inside = s.indoors(...t.at); t.wait = 1.2; this.#say(t, this.#any(LINES.land), true);
+    }
+    /* From now on real physics moves it, until it is handed back. why: 'hit', 'fall', or nothing when the hand has it. */
+    loosen(t, why) { this.#stop(t); t.loose = true; t.up = 0; if (why) this.#say(t, this.#any(LINES[why]), why === 'hit'); }
+    /* It came to rest here: it gets up, and hops to a place with room if it has to. */
+    rise(t, [x, y, z]) {
+      t.loose = t.held = false; t.at = [x, z]; t.storey = this.ground.under(x, z, y + .3); t.y = y; t.up = 0;
+      const s = t.storey, p = s.clear(x, z) && this.#vacant([x, z], s.y, t) ? [x, z] : s.nearest(x, z), at = p ?? this.ground.floor.nearest(x, z);
+      this.#launch(t, at, p ? s : this.ground.floor, p && far(at, [x, z]) < 1 && !s.between([x, z], at) ? .35 : 2.2); this.#say(t, this.#any(LINES.up), true);
+    }
   }
   return { create: (ground, kinds, tell, pick) => new Troupe(ground, kinds, tell, pick), kinds: Object.keys(KIND) };
 })();

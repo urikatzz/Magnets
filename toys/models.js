@@ -211,6 +211,49 @@ window.toyModels = G => {
     longNeck(c) { longNeck(c, '#4fb53f', '#c4e88f', ['#8fd267', '#b5e289']); },
     plateDino(c) { longNeck(c, '#ff8a3c', '#ffd9a6', ['#ffcf97', '#ffe0b5']); for (let i = 0; i < 6; i++) c.ball('#f2641d', 0, .6 - Math.abs(i - 2) * .035, .12 - i * .1, .045, .085, .06); },
     tiger(c) { const y = '#f5b91e', s0 = '#7a3515', h = chubby(c, y); c.roundEars(y, '#ffe07a', h, { r: .12 }).eyes(h, { side: .34, up: .18 }).both(s => c.ball(WHITE, s * .045, .45, .42, .06, .045, .04)).ball(BLACK, 0, .49, .455, .03, .022, .02).both(s => { for (const u of [.02, -.14]) { const [x, yy, z] = Clay.on(h, s * 1.05, u, .99); c.ball(s0, x, yy, z, .035, .02, .075, [0, s * .45, 0]); } }).tube(y, [[.16, .12, -.34], [.32, .14, -.38]], .08, .075); for (const u of [.75, .98, 1.2]) { const [, yy, z] = Clay.on(h, 0, u, .995); c.ball(s0, 0, yy, z, .11 - (u - .75) * .06, .02, .024, [-u, 0, 0]); } },
+    penguin(c) {
+      const n = '#26365c', o = '#ff9a2b', h = head(.74, .02, .29, .26, .27); c.ball(n, 0, .36, -.02, .32, .37, .29).ball(WHITE, 0, .33, .08, .25, .31, .23).both(s => c.ball(o, s * .15, .04, .2, .12, .045, .16).ball(n, s * .34, .4, 0, .06, .22, .12, [0, 0, s * .4]));
+      c.head(n, h).both(s => c.ball(WHITE, s * .1, .73, .17, .13, .14, .13)).eyes(h, { side: .42, up: .08 }).cone(o, 0, .69, .35, .06, .15, [PI / 2, 0, 0]);
+    },
+    panda(c) {
+      const w = '#fbfbf8', k = '#24222b', h = sitting(c, w, w); c.roundEars(k, k, h, { r: .1 }).both(s => { const [x, y, z] = Clay.on(h, s * .45, .08, .93); c.ball(k, x, y, z, .075, .09, .05, [0, 0, s * .5]).ball(WHITE, x * 1.02, y + .015, z + .045, .03).tube(k, [[s * .2, .44, .12], [s * .13, .22, .28]], .08, .07).ball(k, s * .17, .07, .28, .1, .08, .13); }).nose(k, h, -.1, .03, 1.02);
+    },
+    koala(c) {
+      const g = '#9aa5b5', h = sitting(c, g, '#e9edf2'); c.both(s => c.ball(g, s * .31, .88, .03, .15, .15, .08).ball('#f3cdd6', s * .31, .87, .09, .1, .1, .05)).eyes(h, { side: .5, up: .1 }).ball('#3a3944', 0, .72, .345, .055, .085, .045);
+    },
+    bee(c) {
+      const y = '#ffc91f', k = '#2b2420', h = head(.46, .26, .25, .24, .22); c.ball(y, 0, .42, -.12, .29, .28, .36); for (const z of [-.02, -.2, -.36]) { const q = Math.sqrt(Math.max(.05, 1 - ((z + .12) / .36) ** 2)), ring = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * 2 * PI; ring.push([Math.sin(a) * .275 * q, .42 + Math.cos(a) * .265 * q, z]); } c.tube(k, ring, .035); }
+      c.head(y, h).eyes(h, { side: .5, up: .1 }).cheeks('#ff9d5c', h).both(s => c.ball('#dff3ff', s * .2, .78, -.12, .2, .04, .13, [0, s * .4, s * .55]).tube(k, [[s * .08, .66, .3], [s * .12, .82, .34]], .016).ball(k, s * .12, .84, .34, .035).ball(k, s * .14, .1, .05, .06, .09, .07)).cone(k, 0, .4, -.5, .05, .12, [-PI / 2, 0, 0]);
+    },
+    ladybug(c) {
+      const r = '#e02b2b', k = '#211c22', h = head(.33, .32, .2, .19, .17); c.ball(r, 0, .3, -.06, .36, .3, .37).ball(k, 0, .14, -.04, .36, .11, .38).tube(k, [[0, .5, .2], [0, .61, -.06], [0, .47, -.34]], .014); for (const [x, z] of [[.18, .04], [.23, -.2], [.1, -.26]]) c.both(s => { const y = .3 + .3 * Math.sqrt(Math.max(0, 1 - (x / .36) ** 2 - ((z + .06) / .37) ** 2)); c.ball(k, s * x, y - .015, z, .06, .03, .06, [z * 1.3, 0, -s * x * 2]); });
+      c.head(k, h).eyes(h, { side: .5, up: .2, r: .034, white: .062 }).both(s => c.tube(k, [[s * .07, .48, .34], [s * .13, .6, .4]], .014).ball(k, s * .13, .62, .4, .032));
+    },
+    octopus(c) {
+      const p = '#b36be0', l = '#dcb4f5', h = head(.6, 0, .33, .34, .31); for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 2 * PI, x = Math.sin(a), z = Math.cos(a); c.tube(p, [[x * .15, .32, z * .15], [x * .3, .1, z * .3], [x * .42, .07, z * .42], [x * .47, .14, z * .47]], .09, .045); }
+      c.head(p, h).eyes(h, { side: .38, up: -.02, r: .05, white: .085 }).cheeks('#f59ac4', h, .75, -.3, .05).tube('#5d2b80', [[-.06, .47, .285], [0, .445, .3], [.06, .47, .285]], .012); for (const [a, u] of [[.9, .7], [-.6, .9], [2.6, .5], [-2.4, .8]]) c.ball(l, ...Clay.on(h, a, u, .97), .045);
+    },
+    crab(c) {
+      const r = '#f0503a', d = '#c93522'; c.ball([d, r], 0, .27, 0, .36, .2, .27).both(s => { for (const z of [.12, 0, -.13]) c.tube(d, [[s * .26, .22, z], [s * .4, .22, z * 1.4], [s * .44, .05, z * 1.6]], .045, .03); c.tube(r, [[s * .27, .3, .16], [s * .42, .38, .26], [s * .38, .52, .3]], .055, .05).ball(r, s * .38, .62, .3, .11, .13, .08).cone(WHITE, s * .38, .73, .3, .035, .12, [PI, 0, 0]).tube(r, [[s * .1, .42, .12], [s * .11, .58, .14]], .03).ball(WHITE, s * .11, .62, .15, .075).ball(BLACK, s * .11, .625, .205, .038); }).tube('#7d1c10', [[-.09, .26, .262], [0, .22, .275], [.09, .26, .262]], .013);
+    },
+    owl(c) {
+      const b = '#8a5a34', l = '#f0d5a6', h = head(.68, .02, .31, .26, .27); c.ball(b, 0, .36, -.02, .31, .36, .28).ball(l, 0, .32, .08, .23, .28, .22).both(s => c.ball('#6b4326', s * .3, .36, -.02, .07, .24, .16, [.15, 0, s * .15]).ball('#f6a321', s * .11, .035, .2, .08, .035, .1)); c.head(b, h).pointedEars(b, l, h, { x: .72, r: .08, tall: .2, tilt: .3 });
+      c.both(s => c.ball(l, s * .12, .7, .2, .13, .13, .09).ball(WHITE, s * .12, .71, .245, .09, .09, .05).ball('#f6a321', s * .12, .71, .275, .06, .06, .03).ball(BLACK, s * .12, .71, .295, .036, .036, .02)).cone('#f6a321', 0, .62, .32, .045, .12, [PI * .85, 0, 0]);
+    },
+    cow(c) {
+      const w = '#fdfbf6', k = '#2d2a30', h = standing(c, w, head(.68, .3, .25, .24, .23), { toes: k }); c.ball('#f7b7b2', 0, .6, .47, .16, .11, .1).both(s => c.ball('#b8606a', s * .055, .62, .565, .02).ball(w, s * .3, .76, .24, .12, .055, .05, [0, 0, -s * .3]).cone('#e8d9b8', s * .13, .95, .26, .045, .16, [0, 0, -s * .3])).eyes(h, { side: .6, up: .18 }).ball(k, ...Clay.on(h, .55, .3, .9), .1, .11, .06, [0, .5, 0]).ball('#ffd23a', 0, .42, .37, .06);
+      for (const [a, u, q] of [[1.4, .35, .13], [-1.7, .1, .15], [2.6, .7, .12], [-.9, .8, .11]]) { const [x, y, z] = Clay.on({ y: .4, z: -.06, r: [.27, .26, .38] }, a, u, .9); c.ball(k, x, y, z, q * .75, q * .7, q); } c.tube(w, [[0, .5, -.4], [0, .42, -.52], [0, .26, -.52]], .03, .02).ball(k, 0, .23, -.52, .05); c.eyes(h, { side: .6, up: .18 });
+    },
+    hedgehog(c) {
+      const b = '#7a5236', l = '#f3d7b2', h = head(.32, .26, .2, .19, .22); c.ball(b, 0, .34, -.1, .32, .3, .36); for (let i = 0; i < 70; i++) { const y = 1 - 1.5 * (i + .5) / 70, q = Math.sqrt(1 - y * y), t = i * 2.4, d = [Math.cos(t) * q, y, Math.sin(t) * q]; if (d[2] > .75) continue; c.cone(i % 3 ? '#5b3a24' : '#a87a52', d[0] * .35, .34 + d[1] * .33, -.1 + d[2] * .39, .045, .15, [Math.atan2(Math.hypot(d[0], d[2]), d[1]) * Math.cos(Math.atan2(d[0], d[2])), 0, -Math.atan2(Math.hypot(d[0], d[2]), d[1]) * Math.sin(Math.atan2(d[0], d[2]))]); }
+      c.head(l, h).ball(l, 0, .3, .46, .08, .07, .1).ball(BLACK, 0, .32, .56, .04).eyes(h, { side: .5, up: .22 }).roundEars(l, '#e8b48f', h, { r: .06, side: 1, up: .8 }).both(s => c.ball(l, s * .16, .05, .14, .08, .05, .1).ball(l, s * .16, .05, -.24, .08, .05, .1));
+    },
+    whale(c) {
+      const b = '#3f86d8', l = '#dcefff', h = head(.42, .02, .37, .34, .42); c.head(b, h).ball(l, 0, .3, .08, .32, .24, .37).eyes(h, { side: .85, up: .05, r: .045 }).both(s => c.ball(b, s * .4, .24, -.02, .18, .05, .11, [0, s * .4, -s * .5]).ball(b, s * .15, .72, -.6, .18, .05, .11, [.3, -s * .5, s * .3])).tube(b, [[0, .42, -.3], [0, .44, -.5], [0, .68, -.58]], .19, .07).tube('#a9dcff', [[0, .76, 0], [0, .9, 0]], .03, .025).both(s => c.tube('#a9dcff', [[0, .9, 0], [s * .08, .99, 0], [s * .16, .92, 0]], .028, .035)).tube('#23548f', [[-.14, .33, .43], [0, .29, .462], [.14, .33, .43]], .012);
+    },
+    parrot(c) {
+      const h = bird(c, ['#2b9b46', '#e8322f'], '#ffd23a', head(.72, .13, .23)); c.both(s => c.ball('#2f73d8', s * .29, .36, -.12, .07, .13, .25, [.5, 0, 0]).ball('#ffd23a', s * .3, .43, -.02, .06, .07, .11, [.4, 0, 0]).ball(WHITE, s * .15, .74, .26, .075, .075, .05)).eyes(h, { side: .74, up: .16, r: .042 }).tube('#2f73d8', [[0, .3, -.34], [0, .18, -.62]], .08, .04).tube('#e8322f', [[0, .93, .1], [0, 1.04, .02], [0, 1.02, -.08]], .045, .02);
+    }
   };
 
   const vinyl = new G.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, clearcoat: .7, clearcoatRoughness: .12, envMapIntensity: .8 }), made = {};

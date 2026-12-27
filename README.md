@@ -20,8 +20,8 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `render/sunny.js`: contact shadows, haze, glow and film colors
 - `render/sky.js`: the sky that lights the scene
 - `render/handles.js`: the arrows and rings that move and turn a floating tile
-- `toys/models.js`: how the 36 little animals look, all made from round shapes
-- `toys/ground.js`: a map of where there is room to walk between the tiles
+- `toys/models.js`: how the 48 little animals look, all made from round shapes
+- `toys/ground.js`: maps of where there is room to walk on every storey, and to jump between them
 - `toys/troupe.js`: what the animals do and say
 - `physics/magnets.js`: how a build falls, folds and comes apart
 
@@ -35,7 +35,9 @@ Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see which shap
 
 ## Toys
 
-The Toys button on every 3D screen lets eight little animals out, a different group each time. They walk, hop, chat, and go in and out of a build wherever there is an opening wide enough. They never go through a tile. When tiles move, are added or taken away, the map of the floor is made again a few times a second, so a wall that is pulled off becomes a door. Tap an animal to make it jump and talk, or drag it somewhere else, also into a closed room. They walk around tiles but do not push them, and a tile that lands on one makes it hop aside. They only live on the screen: they are not saved with a build.
+The Toys button on every 3D screen lets 14 of the 48 little animals out, a different group each time. The + button beside it adds four more, up to 30. They start on every level of the build: on the floor, inside, on each storey and on the roof. They walk, hop, chat, go in and out wherever there is an opening wide enough, and jump from one storey to another where nothing is in the way. They never walk or jump through a tile. When tiles move, are added or taken away, the map of every storey is made again a few times a second, so a wall that is pulled off becomes a door, and a toy that loses its floor falls.
+
+Tap an animal to make it jump and talk, or drag it to any storey, also into a closed room. With Physics on, a toy in the hand is a real body: it dangles, and lands on its feet when you put it down. Flick it and it flies at what you point at; a hard throw can break a small build open. A toy that is hit, or that falls, tumbles and gets up again. Toys that walk do not push tiles. They only live on the screen: they are not saved with a build, and Step back moves tiles, not toys.
 
 ## Physics
 
