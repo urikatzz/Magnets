@@ -22,7 +22,7 @@
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body,main{height:100%;margin:0}
 body{background:var(--sky);color:var(--ink);font:500 16px/1.4 Fredoka,"Trebuchet MS",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.1;font-weight:650}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:0;touch-action:manipulation;transition:translate .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease}
@@ -58,7 +58,7 @@ svg{display:block}[hidden]{display:none!important}
   <symbol id="undo-arrow" viewBox="0 0 24 24"><path d="M8 5L3 10l5 5M3 10h12a5 5 0 0 1 0 10h-4"/></symbol>
   <symbol id="skip" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m8-14 7 7-7 7m8-14v14"/></symbol>
   <symbol id="tumble" viewBox="0 0 24 24"><path d="M3 21h18M6 11.5 13.5 5l6 7-7.5 6.5ZM3 4l2.5 2.5M8 2l1 2.5"/></symbol>
-<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
   <symbol id="bin" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
   <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
   <symbol id="start" viewBox="0 0 24 24"><path d="M6 3.5v17L20 12Z" fill="currentColor"/></symbol>
@@ -67,8 +67,8 @@ svg{display:block}[hidden]{display:none!important}
 </svg>
 
 <style>
-#home{height:100%;overflow-y:auto;overscroll-behavior:contain}
-.hero{height:clamp(288px,33.333vw,640px);position:relative;background:#38baff url(ui/castle.webp) center top/100% 100% no-repeat;isolation:isolate}
+#home{height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:calc(88px + env(safe-area-inset-top))}
+.hero{height:clamp(288px,33.333vw,800px);position:relative;background:#38baff url(ui/castle.webp) center top/100% 100% no-repeat;isolation:isolate}
 .hero::after{content:"";position:absolute;inset:auto 0 -1px;height:6%;z-index:-1;background:var(--sky);clip-path:ellipse(55% 100% at 50% 100%)}
 .utilities{position:absolute;right:max(3.2%,env(safe-area-inset-right));top:max(4.8%,env(safe-area-inset-top));display:flex;align-items:center;gap:14px}
 .utilities button{height:50px;background:linear-gradient(white,#edf8ff);box-shadow:0 4px 0 #94cef5,0 7px 10px #06499647,inset 0 0 0 2px #fff;color:var(--night);border-radius:22px}
@@ -92,8 +92,10 @@ svg{display:block}[hidden]{display:none!important}
   .go button:hover,#goBox:hover{translate:0 -3px;filter:brightness(1.06)}
 }
 .go button:active{translate:0 4px;box-shadow:inset 0 3px 0 var(--edge),0 2px 0 var(--shade)}
-.shelf{padding:clamp(16px,1.65vw,30px) max(5vw,env(safe-area-inset-left)) max(50px,env(safe-area-inset-bottom));max-width:calc(1300px + 10vw);margin:auto}
-.gallery-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(18px,1.65vw,30px)}
+.shelf{padding:clamp(16px,1.65vw,30px) max(5vw,env(safe-area-inset-left)) max(50px,env(safe-area-inset-bottom));max-width:calc(clamp(1300px,80vw,1720px) + 10vw);margin:auto}
+.shelf.browsing{min-height:100%}
+.gallery-head{position:sticky;z-index:1;top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(18px,1.65vw,30px)}
+.gallery-head::before{content:"";position:absolute;z-index:-1;inset:-10px -10px;background:var(--sky);pointer-events:none}
 .gallery-head h2{font-size:clamp(30px,2.65vw,44px);letter-spacing:-.02em;display:flex;gap:.28em;align-items:center}
 .gallery-head h2 svg{width:1.17em;height:1.17em;rotate:-12deg;filter:drop-shadow(0 2px 0 #e99b11)}
 .filters{display:flex;gap:4px;background:var(--table);border:1px solid var(--line);border-radius:20px;box-shadow:0 3px 0 var(--line);padding:5px}
@@ -123,36 +125,51 @@ svg{display:block}[hidden]{display:none!important}
 #empty{text-align:center;padding:34px 0;color:var(--soft);line-height:1.5}
 #empty b{display:block;color:var(--ink);font-size:22px}
 @media(min-width:1141px) and (min-aspect-ratio:17/10){
-  .hero{height:min(31vw,640px)}
+  .hero{height:min(31vw,800px)}
   .shelf{padding-top:6px}.gallery-head{margin-bottom:14px}
 }
 @media(max-width:1140px){
-  .shelf{padding-inline:4%}.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .brand{width:40%}.go{width:99%}.utilities{gap:10px}
+  .shelf{padding-inline:max(4%,env(safe-area-inset-left)) max(4%,env(safe-area-inset-right))}
+  .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .brand{width:40%}.go{width:99%}
+}
+@media(max-width:1240px){
+  .utilities{gap:10px}
   .utilities button{height:44px}.utilities .ic{width:44px}#goBox{font-size:16px;padding:0 14px 0 9px;gap:5px}
+}
+@media(max-width:1060px){
+  .utilities{right:max(2%,env(safe-area-inset-right))}.utilities #goBox{padding:0;width:44px;justify-content:center}
+  #goBox span{display:none}
 }
 @media(max-width:879px){
   .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .hero{background-size:auto 100%;background-position:63% top}
-  .brand{left:26%;top:45%;width:44%}
-  .utilities{right:2%}.utilities #goBox{padding:0;width:44px;justify-content:center}
-  #goBox span{display:none}.filters button{font-size:16px;padding:0 12px;gap:5px}
+  .hero{height:min(42vw,288px);background-size:auto 100%;background-position:63% top}
+  .brand{left:max(26%,calc(22% + env(safe-area-inset-left) + 6px));top:45%;width:44%}
+  .filters button{font-size:16px;padding:0 12px;gap:5px}
 }
-@media(min-width:660px) and (max-width:759px){
+@media(min-width:540px) and (max-width:759px){
   .go button{font-size:16px;height:48px}.go{gap:3%;width:105%;margin-left:-2.5%}
 }
-@media(max-width:659px){
-  .hero{height:clamp(400px,118vw,550px);background-image:url(ui/castle-mobile.webp);background-size:100% 100%;background-position:center}
+@media(min-width:540px) and (max-width:659px){
+  .go button{padding-inline:4px;gap:4px;border-width:2px}
+  .utilities{gap:6px;top:3%}.utilities button{height:40px;min-height:40px}.utilities .ic,.utilities #goBox{width:40px}
+  .gallery-head h2{font-size:25px}.filters button{padding-inline:8px}
+  .card-body .glyph{display:none}.card{padding:6px}
+}
+@media(max-width:539px){
+  .hero{height:calc(clamp(400px,118vw,550px) + env(safe-area-inset-top));background-image:url(ui/castle-mobile.webp);background-size:100% 100%;background-position:center}
   .hero::after{height:3%}
   .utilities{top:max(12px,env(safe-area-inset-top));left:4%;right:4%;justify-content:space-between}
   .utilities #goBox{padding:0 14px 0 9px;width:auto}
   #goBox span{display:inline}
   .brand{inset:0;width:100%;translate:none}
-  .brand h1{position:absolute;top:28%;left:50%;translate:-50% -50%;width:clamp(212px,74vw,346px)}
+  .brand h1{position:absolute;inset:max(14%,calc(58px + env(safe-area-inset-top))) 0 57%;margin:auto;width:clamp(212px,74vw,346px)}
+  .brand img{height:100%;object-fit:contain}
   .go{position:absolute;left:50%;translate:-50%;top:81%;width:min(92%,440px);margin:0;gap:3%}
   .go button{font-size:clamp(17px,4.95vw,22px);height:clamp(50px,14vw,62px);border-width:2.5px}
   .utilities{z-index:1}
-  .gallery-head{flex-direction:column;gap:14px;margin-bottom:18px}
+  /* Let the title scroll away, keeping only the filters above the cards. */
+  .gallery-head{top:calc(-38px + env(safe-area-inset-top));flex-direction:column;gap:14px;margin-bottom:18px}
   .gallery-head h2{font-size:29px}
   .filters{width:min(100%,440px);gap:1px;padding:4px}
   .filters button{padding:0 4px;flex:1 0 auto;font-size:16px}
@@ -166,7 +183,8 @@ svg{display:block}[hidden]{display:none!important}
 }
 @media(max-width:359px){.filters .glyph{display:none}.go button{gap:5px}.go .glyph{width:1.1em}}
 </style>
-<main id="home">
+<main>
+<div id="home">
   <section class="hero" aria-label="Free build">
     <div class="brand">
       <h1><img src="ui/title.webp" width="1280" height="533" alt="Magnet Tile Builder" fetchpriority="high"></h1>
@@ -200,12 +218,12 @@ svg{display:block}[hidden]{display:none!important}
     <div class="cards" id="cards"></div>
     <p id="empty" hidden><b>No saved builds yet</b>Build in 3D or flat, then tap Save to keep your creation here.</p>
   </section>
-</main>
+</div>
 <style>
 #play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left))}
 body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 .top{display:flex;align-items:center;gap:10px;padding:9px 0 12px}
-.top h2{flex:1;font-size:clamp(20px,2vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px}
+.top h1{flex:1;font-size:clamp(20px,2vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px}
 .top .ic{background:var(--table);box-shadow:0 3px 0 var(--line);color:var(--blue);border:1px solid var(--line)}
 .top .big{padding:0 16px}
 #back{padding:0;width:46px}
@@ -224,7 +242,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 .now{animation:pulse2 .6s infinite alternate}
 @keyframes pulse{to{fill-opacity:.7}}@keyframes pulse2{from{opacity:.35}}
 .pop{animation:pop .28s ease-out}@keyframes pop{0%{scale:1.14}60%{scale:.96}}
-.tile{cursor:grab}
+#sv .tile{cursor:grab}
 #fx{transform-box:fill-box;transform-origin:50% 100%}
 #fx.hop{animation:hop .5s 4}@keyframes hop{40%{transform:translateY(-1.1px) scaleY(1.04)}}
 #fx.stomp{animation:stomp .6s 4}@keyframes stomp{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
@@ -245,7 +263,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 #clear,#stepback,#axes{left:12px}#letgo,#toys{right:12px}
 #letgo,#clear,#stepback,#axes,#toys{position:absolute;bottom:12px;display:flex;gap:7px;align-items:center;padding:0 16px 0 12px;border-radius:15px;font-weight:600;color:var(--blue);background:var(--table);box-shadow:0 3px 0 var(--line)}
 #letgo .glyph,#clear .glyph,#stepback .glyph,#axes .glyph,#toys .glyph{width:21px;height:21px}#axes,#letgo:not([hidden])~#toys{bottom:66px}#toys[hidden],#axes[hidden],#letgo[hidden],#clear[hidden],#stepback[hidden]{display:none}
-#clear{color:#ff9aa8}
+#clear{color:var(--danger)}
 #letgo[aria-pressed=true],#toys[aria-pressed=true]{color:#fff}
 #toys[aria-pressed=true]{background:#d9660b;box-shadow:0 3px 0 #a34a04}
 .say{position:absolute;left:0;top:0;max-width:170px;padding:5px 11px;border-radius:14px;background:#fff;color:#1d2b4f;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none;box-shadow:0 3px 8px #0003}
@@ -280,7 +298,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 #steps{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:16px;max-width:740px;margin:auto}
 .step-tile{border-radius:18px;aspect-ratio:1;background:var(--table);box-shadow:var(--lift);display:grid;place-items:center;overflow:hidden}
 .step-tile :is(img,svg){width:100%;height:100%;object-fit:contain;pointer-events:none}
-#steps h3{font-size:22px;margin-bottom:3px}
+#steps h2{font-size:22px;margin-bottom:3px}
 #steps p{color:var(--soft)}
 #steps progress{display:block;width:92%;height:9px;margin-top:6px;accent-color:#1677ee}
 #steps nav{display:flex;gap:10px}
@@ -300,7 +318,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 }
 @media(max-width:659px){
   #play{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
-  .top{gap:5px;padding:5px 0 9px}.top h2{font-size:19px;padding:2px}.top h2 span{display:none}
+  .top{gap:5px;padding:5px 0 9px}.top h1{font-size:19px;padding:2px}.top h1 span{display:none}
   .top .big{padding:0 12px;font-size:16px}#save .glyph{display:none}
   #board{border-radius:16px}
   #bottom{padding:9px 0 11px}
@@ -316,14 +334,14 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
   #tip{top:9px}#tip:not(:empty){font-size:14px;padding:6px 11px}
   #steps{grid-template-columns:78px minmax(0,1fr);gap:8px 14px}
   .step-tile{grid-row:span 2}
-  #steps h3{font-size:18px}#steps p{font-size:14px}#steps progress{margin-top:3px;width:100%}
+  #steps h2{font-size:18px}#steps p{font-size:14px}#steps progress{margin-top:3px;width:100%}
   #steps nav button{padding-inline:12px;font-size:16px}
 }
 @media(max-width:389px){
   #tools,#edit{gap:2px}
   #palette i{width:22px;height:22px}
   #edit button{width:36px}.top{gap:2px}
-  #mode .glyph{width:17px}.sum b{font-size:17px}
+  #mode .glyph{display:none}.sum b{font-size:17px}
 }
 @media(max-height:500px) and (orientation:landscape){
   .top{padding:2px 0 6px}
@@ -338,7 +356,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
   [data-view^=guide] .chip{flex-basis:9%}
   #steps{grid-template-columns:56px minmax(0,1fr) auto}
   .step-tile{grid-row:auto}
-  #steps h3{font-size:17px}#steps p{font-size:14px}#steps progress{margin-top:2px}
+  #steps h2{font-size:17px}#steps p{font-size:14px}#steps progress{margin-top:2px}
   #tip{top:5px}#tip:not(:empty){font-size:14px;padding:4px 10px}
 }
 .bit{position:fixed;width:16px;height:16px;z-index:6;pointer-events:none;background:var(--c);animation:fall 2.4s ease-in both}
@@ -347,7 +365,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 <section id="play" aria-labelledby="name">
   <header class="top">
     <button class="big" id="back" aria-label="All builds" title="All builds"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 3l10 8m-17-2v12h5v-7h4v7h5V9"/></svg></button>
-    <h2 id="name"></h2>
+    <h1 id="name"></h1>
     <button class="ic" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M8 5L3 10l5 5M3 10h12a5 5 0 0 1 0 10h-4"/></svg></button>
     <button class="ic" id="fit" aria-label="Show the whole build" title="Show the whole build"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <button class="ic" id="snd" aria-label="Sound"></button>
@@ -376,7 +394,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
         <div id="edit" role="group" aria-label="Selected tile">
           <button data-c="turn" aria-label="Turn the tile" title="Turn the tile (R)"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M19.5 10A8 8 0 1 0 20 14"/></svg><span>Turn</span></button>
           <button data-c="fold" aria-label="Fold the tile" title="Fold the tile (F)"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h17M3 20 10 5m8 10a7 7 0 0 0-4-7m1-3-2 3 3 2"/></svg><span>Fold</span></button>
-          <button data-c="bin" aria-label="Remove the tile" title="Remove the tile (Delete)"><svg class="glyph" aria-hidden="true"><use href="#bin"/></svg><span>Delete</span></button>
+          <button data-c="bin" aria-label="Delete the tile" title="Delete the tile (Delete)"><svg class="glyph" aria-hidden="true"><use href="#bin"/></svg><span>Delete</span></button>
         </div>
       </div>
     </div>
@@ -384,30 +402,86 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
     <div id="steps" hidden></div>
   </footer>
 </section>
+</main>
 <svg id="defs" aria-hidden="true"></svg>
 <svg id="fly" aria-hidden="true"></svg>
 
 <style>
-dialog{border:0;border-radius:26px;padding:20px;width:min(520px,calc(100vw - 20px));max-height:calc(100% - 24px);overflow-y:auto;background:var(--table);color:var(--ink)}
-dialog::backdrop{background:#150830b0}
-dialog h2{font-size:28px;padding-right:48px}dialog>p{color:var(--soft);margin-top:6px}
-dialog .x{position:absolute;right:12px;top:12px}
-dialog .pic img{display:block;width:100%;height:auto;max-height:36vh;object-fit:cover;margin:12px 0;border-radius:18px}
-dialog .pic svg{width:100%;height:auto;max-height:36vh;margin:12px 0;padding:10px;background:var(--floor);background-size:auto,240px;border-radius:18px}
-.parts{list-style:none;margin:12px 0;padding:0}
-.parts li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:5px 0;border-bottom:2px solid var(--dot);min-height:54px}
-.parts svg{width:44px;height:44px}
+dialog{
+  --pad:22px;width:500px;
+  max-width:calc(100% - 2 * max(12px,env(safe-area-inset-left),env(safe-area-inset-right)));
+  max-height:calc(100% - 2 * max(16px,env(safe-area-inset-top),env(safe-area-inset-bottom)));
+  padding:0;border:0;border-radius:27px;overflow:hidden;background:var(--table);color:var(--ink);
+  box-shadow:0 6px 0 var(--line),0 22px 60px #061d595c;
+}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#071e48a6;backdrop-filter:blur(5px)}
+dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px var(--pad) 12px}
+dialog h2{font-size:29px;overflow-wrap:anywhere}
+dialog .x{background:var(--pale);border-radius:50%}
+#dlgBody{overflow-y:auto;padding:0 var(--pad) calc(var(--pad) + 3px);overscroll-behavior:contain}
+#dlgBody .pic+p{margin-top:12px}
+#dlgBody>p{color:var(--soft);overflow-wrap:anywhere}
+dialog .pic{display:grid;place-items:center;overflow:hidden;border-radius:18px;background:var(--pale)}
+dialog .pic :is(svg,img){width:100%;height:auto;max-height:42vh;object-fit:contain;pointer-events:none}
+dialog .pic svg{padding:12px;background:linear-gradient(135deg,#dcf6ff,#b6e3ff)}
+dialog.detail{width:840px}
+.detail #dlgBody{display:grid;grid-template-columns:1.12fr 1fr;gap:24px}
+.detail .pic :is(svg,img){aspect-ratio:4/3}
+.parts-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.parts-heading h3{font-size:21px}
+.parts-heading .amount{margin:0;font-weight:600}
+.availability{margin-top:10px;font-size:15px;color:light-dark(#067550,#81efc1)}
+.availability.low,.parts .low,.row .danger{color:var(--danger)}
+.parts{list-style:none;margin:10px 0 0;padding:0}
+.parts li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.parts svg{width:44px;height:44px;pointer-events:none}
 .parts b{font-weight:600;display:block;line-height:1.2}
-.parts em{font-style:normal;font-size:15px;color:var(--soft);line-height:1.25;display:block}
-.parts strong{font-size:26px;font-weight:600}
-.parts .low{color:light-dark(#b0101c,#ff9aa2)}
-.row .big,.row .alt{padding-inline:12px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.row>*{flex:1 1 150px}
-.num{display:flex;align-items:center;gap:4px}.num button{width:44px;font-size:26px;border-radius:12px;background:var(--dot)}.num strong{width:36px;text-align:center;font-size:22px}
-.tick{display:flex;gap:12px;align-items:center;min-height:44px;margin-top:8px}.tick input{width:24px;height:24px;accent-color:#6f2ccb;flex:none}
-#nm{width:100%;font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:3px solid var(--dot);background:transparent;color:inherit;margin-top:14px;user-select:text;-webkit-user-select:text}
+.parts em{font-style:normal;font-size:15px;color:var(--soft);line-height:1.25;display:block;margin-top:2px}
+.parts strong{font-size:21px;font-weight:600;text-align:center;min-width:32px}
+.parts li>strong{background:var(--pale);padding:3px 7px;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.row>*{flex:1 1 auto;padding:12px;font-size:17px}
+.row .glyph{width:20px;height:20px}
+.row .danger{background:light-dark(#ffedf1,#462b4a);box-shadow:0 3px 0 light-dark(#ffd1dc,#57294e)}
+.row .delete{background:#c42546;box-shadow:0 3px 0 #971433}
+.num{display:flex;align-items:center;gap:4px}
+.num button{width:44px;border-radius:14px;background:var(--pale);color:var(--blue);font-size:25px;font-weight:600}
+.num button:hover{box-shadow:inset 0 0 0 2px var(--blue)}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:16px;padding:12px;border-radius:16px;background:var(--pale);cursor:pointer;line-height:1.25}
+.tick input{width:22px;height:22px;accent-color:#1564d7;margin:0;flex:none;cursor:pointer}
+#nm{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--sky);color:inherit;margin:16px 0 4px;user-select:text;-webkit-user-select:text}
+@media(max-width:759px){
+  dialog.detail{width:490px}
+  .detail #dlgBody{grid-template-columns:1fr;gap:20px}
+  .detail .pic :is(svg,img){max-height:34vh}
+}
+@media(max-width:499px),(max-height:540px){
+  dialog{--pad:16px;border-radius:22px}
+  dialog header{padding-block:10px}
+  dialog h2{font-size:24px}
+  .parts li{gap:8px;grid-template-columns:38px minmax(0,1fr) auto;padding:4px 0}
+  .parts svg{width:38px;height:38px}
+  .parts b,.tick{font-size:15px}.parts em{font-size:14px}
+  .parts-heading h3{font-size:19px}
+  .row>*{font-size:16px;padding:10px 8px;gap:6px}
+  .row{margin-top:12px}
+  .num{gap:0}
+}
+@media(max-width:365px){
+  .row .glyph{display:none}
+  .parts li{grid-template-columns:30px minmax(0,1fr) auto;gap:6px}
+  .parts svg{width:30px;height:30px}
+  .parts b{font-size:14px}
+}
 </style>
-<dialog id="dlg"></dialog>
-
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <header>
+    <h2 id="dlgTitle"></h2>
+    <button class="ic x" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </header>
+  <div id="dlgBody"></div>
+</dialog>
 <script src="builds/videos.js?v=1"></script>
 <script>
 {
@@ -553,15 +627,26 @@ const sClick=()=>{tone(1900,0,.03,.2,'square');tone(720,.012,.07,.22);};
 const sPlop=()=>tone(260,0,.12,.18,'sine'),sTurn=()=>tone(540,0,.05,.1),sWin=()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.13,.3,.16));
 
 /* ---------- Pictures and lists ---------- */
-const pic=(ps,drop)=>{const b=bounds(ps),m=.3;return `<svg viewBox="${b[0]-m} ${b[1]-m} ${b[2]-b[0]+2*m} ${b[3]-b[1]+2*m}" aria-hidden="true">${ps.map(shade).join('')}${ps.map((p,i)=>`<g class="${drop?'drop':''}" style="animation-delay:${i*35}ms">${tile(p)}</g>`).join('')}</svg>`};
+const pic=ps=>{
+  const b=bounds(ps),m=.3;
+  return `<svg viewBox="${b[0]-m} ${b[1]-m} ${b[2]-b[0]+2*m} ${b[3]-b[1]+2*m}" aria-hidden="true">${ps.map(shade).join('')}${ps.map(p=>tile(p)).join('')}</svg>`;
+};
 const icon=(t,c)=>{const p={t,c,x:0,y:0,r:0},b=bounds([p]),s=t==='tall'?3.3:2.5;return `<svg viewBox="${(b[0]+b[2]-s)/2} ${(b[1]+b[3]-s)/2} ${s} ${s}" aria-hidden="true">${tile(p)}</svg>`};
 const colorText=cs=>COLORS.filter(c=>cs.includes(c)).map(c=>{const n=cs.filter(x=>x===c).length;return (n>1?n+' ':'')+c}).join(', ');
-const parts=ps=>{const o=tally(ps);return `<ul class="parts">${KEYS.filter(k=>o[k]).map(k=>{const n=o[k].length,lack=n-S.box[k];return `<li>${icon(k,o[k][0])}<div><b>${n>1?T[k].many:T[k].one}</b><em>${colorText(o[k])}</em>${lack>0?`<em class="low">You need ${lack} more than you have</em>`:''}</div><strong>${n}</strong></li>`}).join('')}</ul>`};
-const enough=ps=>{const o=tally(ps);return KEYS.every(k=>(o[k]?.length||0)<=S.box[k])};
+function parts(byShape){
+  const rows=KEYS.filter(k=>byShape[k]).map(k=>{
+    const colors=byShape[k],n=colors.length,lack=n-S.box[k];
+    return `<li>${icon(k,colors[0])}
+      <div><b>${n>1?T[k].many:T[k].one}</b><em>${colorText(colors)}</em>
+      ${lack>0?`<em class="low">${lack} more needed</em>`:''}</div>
+      <strong>${n}</strong></li>`;
+  });
+  return `<ul class="parts">${rows.join('')}</ul>`;
+}
 const count=n=>n+(n===1?' magnet':' magnets');
 
 /* A flat build is drawn from its tiles; a 3D build shows its photo. */
-const shot=(b,drop)=>b.d3?`<img src="${esc(b.img||'thumbs/'+b.id+'.webp')}" alt="" loading="lazy">`:pic(b.ps,drop);
+const shot=b=>b.d3?`<img src="${esc(b.img||'thumbs/'+b.id+'.webp')}" alt="" loading="lazy" width="480" height="360">`:pic(b.ps);
 const glyph=id=>`<svg class="glyph" aria-hidden="true"><use href="#${id}"/></svg>`;
 const magnets=n=>`<span class="amount"><img src="ui/magnet.svg" alt="">${count(n)}</span>`;
 const card=b=>`<button class="card" data-b="${esc(b.id)}">
@@ -581,35 +666,129 @@ function home(){
 }
 filters.onclick=e=>{
   const button=e.target.closest('[data-filter]');
-  if(button&&filter!==button.dataset.filter){filter=button.dataset.filter;home()}
+  if(!button||filter===button.dataset.filter)return;
+  const shelf=document.querySelector('.shelf');
+  // Keep the filters in reach even when the new list fits on one screen.
+  const browsing=shelf.getBoundingClientRect().top<1;
+  shelf.classList.toggle('browsing',browsing);
+  filter=button.dataset.filter;home();
+  if(browsing)$('home').scrollTop=shelf.offsetTop;
 };
 $('cards').onclick=e=>{
   const button=e.target.closest('[data-b]');
   if(button)detail(button.dataset.b)
 };
 /* ---------- Dialogs ---------- */
-const X='<button class="ic x" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
-const show=html=>{$('dlg').innerHTML=X+html;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
-function detail(id){const b=find(id);if(!b)return;const my=S.mine.includes(b);
-  show(`<h2>${esc(b.name)}</h2><p>${count(b.ps.length)} in total. ${enough(b.ps)?'You have all of them.':'Some are missing from your box.'}</p><div class="pic">${shot(b)}</div><div class="row"><button class="big" data-a="guide" data-id="${esc(id)}">Play it here</button><button class="alt" data-a="steps" data-id="${esc(id)}">Build it for real</button></div>${parts(b.ps)}<div class="row"><button class="alt" data-a="edit" data-id="${esc(id)}">Add or remove tiles</button>${my?`<button class="alt" data-a="del" data-id="${esc(id)}">Delete this build</button>`:''}</div>`)}
-const lim=()=>`<label class="tick"><input type="checkbox" id="lim" ${S.limit?'checked':''}>Free build uses only the tiles I really have</label>`;
-function boxDlg(){const n=KEYS.reduce((a,k)=>a+S.box[k],0),y=$('dlg').open?$('dlg').scrollTop:0;
-  show(`<h2>My magnets</h2><p>${count(n)}. The starting numbers are the tiles I could count in your photos. There may be more, so change any number that is wrong.</p><ul class="parts">${KEYS.map(k=>`<li>${icon(k,PHOTO[k].split(' ')[0])}<b>${T[k].many}</b><div class="num"><button data-a="less" data-k="${k}" aria-label="One less">−</button><strong>${S.box[k]}</strong><button data-a="more" data-k="${k}" aria-label="One more">+</button></div></li>`).join('')}</ul>${lim()}`);$('dlg').scrollTop=y}
-function countDlg(){const ps=table();show(ps.length?`<h2>Magnets in this build</h2><p>${count(ps.length)} in total.</p>${parts(ps)}<div class="row"><button class="big" data-a="saveDlg">Save this build</button><button class="alt" data-a="clear">Clear the floor</button></div>${lim()}`:`<h2>Nothing built yet</h2><p>Add a tile from the tray, and this list will count every magnet you use.</p>`)}
-function saveDlg(v){show(`<h2>Name your build</h2><p>It goes on the home screen with its magnet list and building steps.</p><input id="nm" maxlength="30" autocomplete="off" aria-label="Name"><div class="row"><button class="big" data-a="doSave">Save</button></div>`);$('nm').value=v??'Our build '+(S.mine.length+1)}
-function winDlg(b){show(`<h2>${esc(b.name)}: done!</h2><p>You used ${count(b.ps.length)}. Now try it with the real ones.</p><div class="pic">${shot(b)}</div><div class="row"><button class="big" data-a="steps" data-id="${esc(b.id)}">Build it for real</button><button class="alt" data-a="guide" data-id="${esc(b.id)}">Play again</button></div>`)}
-$('dlg').addEventListener('click',e=>{if(e.target===$('dlg')){$('dlg').close();return}
+const dialog=$('dlg');
+function show(title,html,variant=''){
+  dialog.className=variant;
+  $('dlgTitle').textContent=title;
+  $('dlgBody').innerHTML=html;
+  $('dlgBody').scrollTop=0;
+  if(dialog.open)dialog.querySelector('.x').focus({preventScroll:true});
+  else dialog.showModal();
+}
+function partsList(ps){
+  const byShape=tally(ps);
+  const missing=Object.entries(byShape).reduce((sum,[k,colors])=>sum+Math.max(0,colors.length-S.box[k]),0);
+  return `<div class="parts-heading"><h3>Tiles needed</h3>${magnets(ps.length)}</div>
+    ${missing?`<p class="availability low">You need ${missing} more ${missing===1?'tile':'tiles'} for this build.</p>`
+      :'<p class="availability">You have all the shapes you need.</p>'}
+    ${parts(byShape)}`;
+}
+function detail(id){
+  const b=find(id);if(!b)return;
+  const key=esc(id),mine=S.mine.includes(b);
+  show(b.name,`<div>
+    <div class="pic">${shot(b)}</div>
+    <div class="row">
+      <button class="big" data-a="guide" data-id="${key}">${glyph('start')}Play it here</button>
+      <button class="alt" data-a="steps" data-id="${key}">${glyph('book')}Build it for real</button>
+    </div>
+    <div class="row">
+      <button class="alt" data-a="edit" data-id="${key}">${glyph('plus')}Add or remove tiles</button>
+      ${mine?`<button class="alt danger" data-a="del" data-id="${key}">${glyph('bin')}Delete</button>`:''}
+    </div>
+  </div><div>${partsList(b.ps)}</div>`,'detail');
+}
+const lim=()=>`<label class="tick"><input type="checkbox" id="lim" ${S.limit?'checked':''}>Only use my magnets in free builds</label>`;
+const boxCount=()=>count(KEYS.reduce((sum,k)=>sum+S.box[k],0));
+function boxDlg(){
+  show('My magnets',`<p><b id="boxCount" aria-live="polite">${boxCount()}</b> in your box. Adjust the numbers to match your set.</p>
+    <ul class="parts">${KEYS.map(k=>`<li>${icon(k,PHOTO[k].split(' ')[0])}<b>${T[k].many}</b>
+      <div class="num">
+        <button data-a="less" data-k="${k}" aria-label="One less ${T[k].one}" ${S.box[k]?'':'disabled'}>−</button>
+        <strong>${S.box[k]}</strong>
+        <button data-a="more" data-k="${k}" aria-label="One more ${T[k].one}" ${S.box[k]===99?'disabled':''}>+</button>
+      </div></li>`).join('')}
+    </ul>${lim()}`);
+}
+function adjustBox(button,k,delta){
+  const n=S.box[k]=Math.max(0,Math.min(99,S.box[k]+delta));
+  keep('box',S.box);
+  const row=button.closest('.num');
+  row.querySelector('strong').textContent=n;
+  row.querySelector('[data-a=less]').disabled=n===0;
+  row.querySelector('[data-a=more]').disabled=n===99;
+  $('boxCount').textContent=boxCount();
+}
+function countDlg(){
+  const ps=table();
+  if(!ps.length)return show('Nothing built yet',`<p>Tap a tile to start. This list will count the magnets you use.</p>${lim()}`);
+  show('Magnets in this build',`${magnets(ps.length)}${parts(tally(ps))}
+    <div class="row"><button class="big" data-a="saveDlg">${glyph('bookmark')}Save build</button>
+    <button class="alt danger" data-a="clear">${glyph('bin')}Clear all</button></div>${lim()}`);
+}
+function saveDlg(v){
+  show('Name your build',`<p>Find it under Saved on this device, along with its building steps.</p>
+    <form><input id="nm" maxlength="30" autocomplete="off" aria-label="Build name">
+      <div class="row"><button class="big" type="submit" data-a="doSave">${glyph('bookmark')}Save build</button></div>
+    </form>`);
+  const name=$('nm');
+  name.value=v??'Our build '+(S.mine.length+1);
+  name.focus();name.select();
+}
+function winDlg(b){
+  show('Build complete!',`<div class="pic">${shot(b)}</div>
+    <p>You made ${esc(b.name)} with ${count(b.ps.length)}.</p>
+    <div class="row"><button class="big" data-a="steps" data-id="${esc(b.id)}">${glyph('book')}Build it for real</button>
+      <button class="alt" data-a="guide" data-id="${esc(b.id)}">${glyph('start')}Play again</button></div>`);
+}
+dialog.addEventListener('submit',e=>{
+  e.preventDefault();
+  const d3=S.view==='free3',ps=d3?order3(S.free3):order(S.free);
+  const build={id:'m'+Date.now(),name:$('nm').value.trim()||'Our build',fx:'hop',ps};
+  if(d3){
+    build.d3=1;build.friend=S.friend?1:0;
+    build.img=D3.photo(build);
+  }
+  S.mine.unshift(build);keep('mine',S.mine);
+  sWin();confetti();detail(build.id);
+});
+dialog.addEventListener('click',e=>{
+  if(e.target===dialog){dialog.close();return}
   const a=e.target.closest('[data-a]');if(!a)return;const {a:act,id,k}=a.dataset;
-  if(act==='close')$('dlg').close();
-  if(act==='guide'||act==='steps'){$('dlg').close();go(act+(find(id).d3?'3':''),id)}
-  if(act==='edit'){const b=find(id),k=b.d3?'free3':'free',old=JSON.stringify(S[k]);$('dlg').close();S[k]=JSON.parse(JSON.stringify(b.ps));keep(k,S[k]);if(b.d3&&b.friend){S.friend=true;keep('friend',true)}go(k);S.hist=[old];draw()}
-  if(act==='less'||act==='more'){S.box[k]=Math.max(0,Math.min(99,S.box[k]+(act==='more'?1:-1)));keep('box',S.box);boxDlg();$('dlg').querySelector(`[data-a=${act}][data-k=${k}]`).focus()}
+  if(act==='close')dialog.close();
+  if(act==='guide'||act==='steps'){dialog.close();go(act+(find(id).d3?'3':''),id)}
+  if(act==='edit'){
+    const b=find(id),k=b.d3?'free3':'free',old=JSON.stringify(S[k]);
+    dialog.close();S[k]=JSON.parse(JSON.stringify(b.ps));keep(k,S[k]);
+    if(b.d3&&b.friend){S.friend=true;keep('friend',true)}
+    go(k,id);S.hist=[old];draw();
+  }
+  if(act==='less'||act==='more')adjustBox(a,k,act==='more'?1:-1);
   if(act==='saveDlg')saveDlg();
-  if(act==='clear'){$('dlg').close();mark();S[S.view]=[];S.sel=-1;changed()}
-  if(act==='del'){S.mine=S.mine.filter(m=>m.id!==id);keep('mine',S.mine);$('dlg').close();home()}
-  if(act==='doSave'){const d3=S.view==='free3',ps=d3?order3(S.free3):order(S.free);S.mine.unshift({id:'m'+Date.now(),name:$('nm').value.trim()||'Our build',fx:'hop',ps,...(d3?{d3:1,img:D3.photo({ps,friend:S.friend?1:0}),friend:S.friend?1:0}:{})});keep('mine',S.mine);sWin();confetti();detail(S.mine[0].id)}});
-$('dlg').addEventListener('change',e=>{if(e.target.id==='lim'){S.limit=e.target.checked;keep('real',S.limit);if(isFree())tray()}});
-
+  if(act==='clear'){dialog.close();clearAll()}
+  if(act==='del')show('Delete this build?',`<p>“${esc(find(id).name)}” will be removed from this device. You can’t undo this.</p>
+    <div class="row"><button class="alt" data-a="cancelDelete" data-id="${esc(id)}">Cancel</button>
+    <button class="big delete" data-a="confirmDelete" data-id="${esc(id)}">Delete build</button></div>`);
+  if(act==='cancelDelete')detail(id);
+  if(act==='confirmDelete'){
+    S.mine=S.mine.filter(m=>m.id!==id);keep('mine',S.mine);dialog.close();home();
+    if(S.view==='home')filters.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
+});
+dialog.addEventListener('change',e=>{if(e.target.id==='lim'){S.limit=e.target.checked;keep('real',S.limit);if(isFree())tray()}});
 /* Steps for a saved build: start at the bottom, then always add a touching tile. */
 /* Building order, from the ground up: always the lowest tile that stands on the ground or joins what is already built. */
 function groundUp(tiles,stands,joining){const left=[...tiles],out=[];while(left.length){const joins=joining(out),i=left.findIndex(p=>stands(p)||joins(p));out.push(left.splice(Math.max(i,0),1)[0])}return out}
@@ -621,8 +800,16 @@ const sorted=new WeakSet;
 const sortBuild=b=>{if(!sorted.has(b)){b.ps=(b.d3?order3:order)(b.ps);sorted.add(b)}};
 /* 'Play it here' goes tile by tile: this is the one to place now, or -1 when the build is done. */
 const nextSlot=()=>S.fill.indexOf(false);
-function go(view,id){Physics.leave();Toys.leave();S.view=view;S.id=id??null;S.sel=-1;S.step=0;$('fx')?.setAttribute('class','');S.hist=[];S.arm=null;S.mode='add';
-  document.body.dataset.view=view;if(view==='home'){home();return}
+function go(view,id){
+  const previous=S.view,buildId=S.id;
+  Physics.leave();Toys.leave();S.view=view;S.id=id??null;S.sel=-1;S.step=0;$('fx')?.setAttribute('class','');S.hist=[];S.arm=null;S.mode='add';
+  document.body.dataset.view=view;
+  if(view==='home'){
+    home();
+    const source=buildId?$('cards').querySelector(`[data-b="${CSS.escape(buildId)}"]`):$(previous==='free3'?'go3':'goFree');
+    source?.focus({preventScroll:true});
+    return;
+  }
   const b=find(id),d=is3(),fr=isFree(),st=view.startsWith('steps');
   if(fr)$('name').innerHTML=(d?'3D':'Flat')+'<span> builder</span>';
   else $('name').textContent=b.name;
@@ -684,7 +871,7 @@ function tray(){
   };
   const total=free?ps.length:`${S.fill.filter(Boolean).length}/${ps.length}`;
   $('tray').innerHTML=KEYS.filter(k=>free||used[k]).map(chip).join('')+
-    `<button class="chip sum" id="sum" title="View magnets"><span><b>${total}</b>${free?'Magnets':'Placed'}</span></button>`;
+    `<button class="chip sum" id="sum" title="View magnets"><span><b>${total}</b>${free?(total===1?'Magnet':'Magnets'):'Placed'}</span></button>`;
   if(focused){
     const target=$('tray').querySelector(`[data-t="${focused}"]:enabled`)||$('tray').querySelector('button:enabled');
     target.focus({preventScroll:true});
@@ -695,7 +882,7 @@ function drawStep(){
   const piece=p?`<svg viewBox="${p.t==='tall'?'-1.8 -1.8 3.6 3.6':'-1.5 -1.5 3 3'}" aria-hidden="true">${tile(cent({t:p.t,c:p.c,r:p.r||0}))}</svg>`:shot(b);
   const title=p?p.c[0].toUpperCase()+p.c.slice(1)+' '+T[p.t].one.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase()):'Build complete!';
   $('steps').innerHTML=`<div class="step-tile">${piece}</div>
-    <div role="status"><h3>${title}</h3><p>${p?`Step ${n+1} of ${total}`:`You used ${count(total)}.`}</p>
+    <div role="status"><h2>${title}</h2><p>${p?`Step ${n+1} of ${total}`:`You used ${count(total)}.`}</p>
       <progress aria-label="Build progress" value="${Math.min(n+1,total)}" max="${total}"></progress>
     </div>
     <nav><button class="alt" data-n="-1" ${n?'':'disabled'}>Back</button>
@@ -706,7 +893,11 @@ const cent=p=>{const q={...p,x:0,y:0},b=bounds([q]);q.x=-(b[0]+b[2])/2;q.y=-(b[1
 $('steps').addEventListener('click',e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;Physics.leave();if(n==='home')return go('home');
   /* Skipping shows the finished build right away, without the party for building it. */
   if(n==='end'){S.step=find(S.id).ps.length;tray();draw();sClick();$('steps').querySelector('.big').focus({preventScroll:true});return}
-  S.step=Math.max(0,S.step+ +n);tray();draw();if(S.step>=find(S.id).ps.length)party(find(S.id));else sClick();$('steps').querySelector('.big')?.focus({preventScroll:true})});
+  S.step=Math.max(0,S.step+ +n);tray();draw();
+  if(S.step>=find(S.id).ps.length)party(find(S.id));else sClick();
+  const target=n==='-1'&&S.step>0?'[data-n="-1"]':'.big';
+  $('steps').querySelector(target).focus({preventScroll:true});
+});
 
 const mark=(ps=table())=>{S.hist.push(JSON.stringify(ps));if(S.hist.length>60)S.hist.shift()};
 const changed=()=>{const k=S.view==='free3'?'free3':'free';keep(k,S[k]);tray();draw()};
