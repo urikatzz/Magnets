@@ -1,4 +1,4 @@
-/* 3D builds made after building videos, tile by tile in the order you would build them.
+/* 3D builds made after building videos, and a castle of our own, tile by tile in the order you would build them.
    Where a video uses a tile that is not in the box (long right triangles, mini triangles), the nearest tiles that fit stand in.
    Sizes: a square is 2 wide, y is up, z points to the front. */
 window.videoBuilds = ({ thru, v3 }) => {
@@ -181,8 +181,30 @@ window.videoBuilds = ({ thru, v3 }) => {
       ...both(s => tall(s > 0 ? 'green' : 'yellow', [3 * s, 8 - 3.2, 0], [3 * s, 8, 1], [3 * s, 8, -1]))];
   };
 
+  /* Four towers around a court, with a walk along the top of the walls, a keep in the middle, and doors for whoever lives there. */
+  const royalCastle = () => {
+    const front = 4, back = 6, sides = [-2, 0, 2], shades = ['yellow', 'orange', 'yellow'];  // front, back: how high the towers are
+    /* One side of the castle: its walls, the battlements on them, and the walk behind. place(along, out) is a spot on the floor. */
+    const side = (place, gate) => sides.flatMap((k, i) => {
+      const a = place(k - 1, 5), b = place(k + 1, 5), [x, z] = place(k, 4), top = ([u, v], y) => [u, y, v];
+      return [...(gate && !k ? [] : [wall(shades[i], a, b)]), flat(i % 2 ? 'green' : 'blue', x, 2, z), thru('castle', i % 2 ? 'orange' : 'purple', top(a, 3), top(b, 3), top(b, 2))];
+    });
+    /* A tower has a door to the court on its ground floor, and windows on the outside higher up. */
+    const tower = (x, z, tall, c) => {
+      const doorway = z > 0 ? 2 : 0, outside = [z > 0 ? 0 : 2, x > 0 ? 1 : 3];
+      return [...range(tall / 2).flatMap(j => room(x, 2 * j, z, range(4).map(k => !j && k === doorway ? null : j && outside.includes(k) ? 'panes ' + c : c))), ...roof(x, tall, z, ['red', 'red', 'red', 'red'])];
+    };
+    const spire = ['red', 'orange', 'red', 'orange'].map((c, i) => { const q = [[-1, 1], [1, 1], [1, -1], [-1, -1]], [a, b] = [q[i], q[(i + 1) % 4]]; return tall(c, [0, 6 + Math.sqrt(3.2 ** 2 - 1), 0], [b[0], 6, b[1]], [a[0], 6, a[1]]); });
+    return [...[0, 2, 4, 6].map(z => flat('red', 0, 0, z)),
+      ...room(0, 0, 0, [null, 'purple', 'purple', 'purple']), flat('green', 0, 2, 0), ...room(0, 2, 0, ['panes blue', 'blue', null, 'blue']), flat('green', 0, 4, 0), ...room(0, 4, 0, ['panes purple', 'purple', 'panes purple', 'purple']), ...spire,
+      ...both(s => [...tower(4 * s, 4, front, 'blue'), ...tower(4 * s, -4, back, 'blue')]),
+      ...side((k, out) => [k, out], true), ...side((k, out) => [out, -k]), ...side((k, out) => [-k, -out]), ...side((k, out) => [-out, k]),
+      flat('orange', 0, 2, -2)];
+  };
+
   const build = (id, name, ps, more) => ({ id, name, d3: 1, ps, ...more });
   return [
+    build('royal', 'Royal Castle', royalCastle(), { a: .42, e: .42 }),
     build('tree', 'Christmas Tree', christmasTree(), { a: .3, e: .24 }), build('robot3', 'Big Robot', robot(), { a: .4, e: .2 }), build('garage', 'Car Garage', garage(), { a: .55, e: .45 }),
     build('elephant', 'Elephant Slide', elephant(), { a: -.3, e: .3 }), build('wheel', 'Ferris Wheel Slide', ferrisWheel(), { a: .45, e: .25 }), build('stairs', 'Spiral Stairs', spiralStairs(), { a: .1, e: .45 }),
     build('rainbow3', 'Rainbow', rainbow(), { a: .3, e: .28 }), build('bridge', 'Castle Bridge', bridge(), { a: .35, e: .35 }), build('boat3', 'Tugboat', boat(), { a: -.5, e: .3 }),
