@@ -15,6 +15,9 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `index.html`: the whole game (page, styles, tile shapes, builds, snapping, 3D scene)
 - `ui/`: the title, magnet icon and castle artwork for wide and narrow screens
 - `tiles/`: one picture per shape and color, the floor and the grass. `all.js` holds copies of the same pictures, used when the browser will not hand the files to WebGL
+- `builds/shapes.js`: words for building with tiles (walls, rooms, roofs, folding screens), shared by the 3D builds
+- `builds/booklet.js`: the 41 models from the booklet that comes with the real set
+- `builds/dreidel.js`: the dreidel: its tiles, and how it spins and falls
 - `builds/videos.js`: 16 ready 3D builds copied from building videos, such as the Christmas tree and the car garage, and five big ones of our own: the Royal Castle, the Pirate Ship, the Rocket Launch, the Steam Train and the Dinosaur Family
 - `thumbs/`: pictures of the ready 3D builds
 - `render/sunny.js`: contact shadows, haze, glow and film colors
@@ -33,6 +36,10 @@ Saved builds and tile counts are kept in the browser, not in this folder.
 Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see which shapes it uses and how many more you need. You can update your tile counts in My magnets.
 
 "Play it here" and "Build it for real" follow the same order, from the ground up: always the lowest tile that stands on the floor or joins what is already built. "Play it here" shows one glowing shape at a time, and only that tile can be placed.
+
+## The dreidel
+
+When the last tile is placed, the dreidel spins on its point, wobbles and falls on a random letter: Nun, Gimel, Hey or Pey. Tap it to spin it again. Each square carries a quarter of a letter, so the letters stay on their tiles when the build is changed or falls apart with Physics on.
 
 ## Changing a build
 

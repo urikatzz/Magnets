@@ -485,7 +485,10 @@ dialog.detail{width:840px}
   </header>
   <div id="dlgBody"></div>
 </dialog>
-<script src="builds/videos.js?v=4"></script>
+<script src="builds/shapes.js?v=1"></script>
+<script src="builds/dreidel.js?v=1"></script>
+<script src="builds/videos.js?v=5"></script>
+<script src="builds/booklet.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id), H=Math.sqrt(3), R=Math.PI/180;
@@ -563,7 +566,8 @@ const BUILDS=[
  B('castle','Twin Towers','hop',`slots yellow 0 2 4/slots yellow 0 4 4/sq blue 0 0 4/sq green 0 6 4/castle purple 0 2 3/castle orange 0 4 3/panes blue 0 0 2/panes red 0 6 2/equi red 0 0 ${2-H}/equi purple 0 6 ${2-H}`),
  B('robot','Dancing Robot','dance',`sq blue 0 1 3/sq green 0 3 3/slots yellow 0 1 5/slots yellow 0 3 5/ell purple 0 0 7/ell yellow 90 4 7/half red 0 0 3/half purple 0 5 3/panes red 180 2 1/castle orange 0 2 0`),
  B('dino','Stompy Dino','stomp',`slots green 0 3.2 4/sq green 0 5.2 4/half yellow 0 3.2 6/half red 0 6.2 6/tall yellow 270 0 4/equi orange 0 3.2 ${4-H}/half purple 0 6.2 2/panes blue 0 6.2 0/castle purple 0 6.2 -1/right red 0 8.2 0`),
- B('flower','Giant Flower','spin',`sq green 0 2 ${2*H+4}/half yellow 0 2.5 ${2*H+2}/right blue 180 .5 ${2*H+2}/right red 90 3.5 ${2*H+2}/half purple 0 2.5 ${2*H}/equi orange 0 2 ${h}/equi red 180 1 ${h}/equi yellow 180 3 ${h}/equi blue 0 1 0/equi green 180 2 0/equi purple 0 3 0`)
+ B('flower','Giant Flower','spin',`sq green 0 2 ${2*H+4}/half yellow 0 2.5 ${2*H+2}/right blue 180 .5 ${2*H+2}/right red 90 3.5 ${2*H+2}/half purple 0 2.5 ${2*H}/equi orange 0 2 ${h}/equi red 180 1 ${h}/equi yellow 180 3 ${h}/equi blue 0 1 0/equi green 180 2 0/equi purple 0 3 0`),
+ ...window.booklet.flat({T,B})
 ];
 
 /* ---------- 3D builds. Each tile is stored as m=[P,X,Y]: where its corner sits and which way its sides run. ---------- */
@@ -592,6 +596,7 @@ const rv=(n,k,y=0,half=0)=>{const a=(90+(k-.5+half)*360/n)*R,q=1/Math.sin(180/n*
 const ring=(n,k)=>[rv(n,k+1),rv(n,k)];
 const crown=(n,from,y,ups,downs)=>{const q=1/Math.sin(180/n*R),t=y+Math.sqrt(3-(q-q*Math.cos(180/n*R))**2),tip=k=>rv(n,k,t,.5);
   return[...ups.map((c,i)=>thru('equi',c,tip(from+i),rv(n,from+i,y),rv(n,from+i+1,y))),...downs.map((c,i)=>thru('equi',c,rv(n,from+i+1,y),tip(from+i),tip(from+i+1)))]};
+const shapes=window.tileShapes({T,thru});
 const BUILDS3=[
  B3('arena','Unicorn Arena',[...[['panes','red',-1,-3],['slots','green',1,-3],['panes','blue',-1,-1],['slots','yellow',1,-1],['panes','red',-3,-1],['slots','green',3,-1],['panes','blue',-3,1],['panes','red',-1,1],['panes','blue',1,1],['slots','yellow',3,1],['slots','yellow',-1,3],['slots','green',1,3]].map(q=>tileOn(...q)),
    ...[...Array(16).keys()].map(k=>wall('sq',k<2||k>14?'blue':k<6?'red':k<11?'yellow':'green',...ring(16,k))),...crown(16,2,2,'green green green green green green orange red orange orange orange yellow'.split(' '),'blue blue blue yellow blue blue purple purple blue yellow yellow'.split(' '))],{e:.66,a:.22,friend:1}),
@@ -610,7 +615,7 @@ const BUILDS3=[
  B3('ball','Magic Ball',[thru('sq','blue',[-w2,0,0],[0,0,-w2],[w2,0,0]),ball('red',1,-1,1),ball('green',-1,-1,1),ball('blue',-1,-1,-1),ball('green',1,-1,-1),
    thru('panes','red',[0,2*w2,w2],[w2,w2,w2],[0,0,w2]),thru('slots','yellow',[w2,2*w2,0],[w2,w2,-w2],[w2,0,0]),thru('panes','blue',[0,2*w2,-w2],[-w2,w2,-w2],[0,0,-w2]),thru('slots','green',[-w2,2*w2,0],[-w2,w2,w2],[-w2,0,0]),
    ball('orange',1,1,1),ball('yellow',-1,1,1),ball('red',-1,1,-1),ball('purple',1,1,-1),thru('sq','green',[-w2,2*w2,0],[0,2*w2,-w2],[w2,2*w2,0])]),
- ...window.videoBuilds({thru,v3})
+ ...window.videoBuilds({thru,v3,shapes}),...window.booklet.solid({thru,v3,shapes})
 ];
 const tally=ps=>{const o={};for(const p of ps)(o[p.t]??=[]).push(p.c);return o};
 
@@ -809,7 +814,7 @@ function editBuild(id){
 const nextSlot=()=>S.fill.indexOf(false);
 function go(view,id){
   const previous=S.view,buildId=S.id;
-  Physics.leave();Toys.leave();S.view=view;S.id=id??null;S.sel=-1;S.step=0;$('fx')?.setAttribute('class','');S.hist=[];S.arm=null;S.mode='add';
+  Physics.leave();Toys.leave();Dreidel.reset();S.view=view;S.id=id??null;S.sel=-1;S.step=0;$('fx')?.setAttribute('class','');S.hist=[];S.arm=null;S.mode='add';
   document.body.dataset.view=view;
   if(view==='home'){
     home();
@@ -905,7 +910,7 @@ function drawStep(){
       ${n+1<total?`<button class="alt" data-n="end" aria-label="Skip to the finished build" title="Skip to the finished build">Skip<svg class="glyph" aria-hidden="true"><use href="#skip"/></svg></button>`:''}</nav>`;
 }
 const cent=p=>{const q={...p,x:0,y:0},b=bounds([q]);q.x=-(b[0]+b[2])/2;q.y=-(b[1]+b[3])/2;return q};
-$('steps').addEventListener('click',e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;Physics.leave();if(n==='home')return go('home');if(n==='edit')return editBuild(S.id);
+$('steps').addEventListener('click',e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;Physics.leave();Dreidel.reset();if(n==='home')return go('home');if(n==='edit')return editBuild(S.id);
   /* Skipping shows the finished build right away, without the party for building it. */
   if(n==='end'){S.step=find(S.id).ps.length;tray();draw();sClick();$('steps').querySelector('.big').focus({preventScroll:true});return}
   S.step=Math.max(0,S.step+ +n);tray();draw();
@@ -947,7 +952,7 @@ function settle(p,rest){let s=snap(p,rest,1.1);if(s)return[s,1];if(!rest.some(q=
 function add(p){mark();const [s,hit]=settle(p,S.free);S.free.push({t:p.t,c:p.c,x:s.x,y:s.y,r:s.r});S.sel=-1;popI=S.free.length-1;hit?sClick():sPlop();changed()}
 /* The next shape, if a dragged tile is close enough to it. */
 function slotFor(p,reach){const i=nextSlot(),s=S.slots[i];return s&&s.t===p.t&&Math.hypot(s.x-p.x,s.y-p.y)<reach?i:-1}
-function placeNext(){const i=nextSlot();if(i<0)return;S.fill[i]=true;popI=i;sClick();tray();draw();if(S.fill.every(Boolean)){const b=find(S.id);party(b);setTimeout(()=>{if(S.view.startsWith('guide')&&S.id===b.id&&S.fill.every(Boolean)&&!$('dlg').open&&!Physics.on)winDlg(b)},2900)}}
+function placeNext(){const i=nextSlot();if(i<0)return;S.fill[i]=true;popI=i;sClick();tray();draw();if(S.fill.every(Boolean)){const b=find(S.id);party(b);if(b.spins)return;setTimeout(()=>{if(S.view.startsWith('guide')&&S.id===b.id&&S.fill.every(Boolean)&&!$('dlg').open&&!Physics.on)winDlg(b)},2900)}}
 
 /* ---------- Dragging ---------- */
 let D=null,raf=0;const touches=new Map();
@@ -1046,8 +1051,10 @@ function options(k,rim,ps){const {a,b}=rim,L=v3.len(v3.sub(b,a)),u=v3.unit(v3.su
         sc-=Y[1]*.8;out.push({p,f,i,off,key,sc,hit})}}});
   out.sort((x,y)=>y.sc-x.sc);const seen=new Set(),spin=k==='panes'||k==='slots';
   return out.filter(o=>{const q=o.key+(spin?Math.round(o.p.m[2][0]*2)+','+Math.round(o.p.m[2][1]*2)+','+Math.round(o.p.m[2][2]*2):'');if(seen.has(q))return false;seen.add(q);return true})}
+/* A tile somewhere else. It keeps what is printed on it. */
+const moved3=(p,m)=>({t:p.t,c:p.c,m,...p.ink&&{ink:p.ink}});
 function order3(ps){const low=p=>Math.min(...solid(p.t).map(v=>at3(p.m,v)[1])),same=(a,b,r)=>near(r.a,a)&&near(r.b,b)||near(r.a,b)&&near(r.b,a);
-  return groundUp(ps.map(p=>({t:p.t,c:p.c,m:p.m})).sort((a,b)=>middle(a)[1]-middle(b)[1]),p=>low(p)<.05,out=>{const rs=rims(out);return p=>edges3(p).some(([a,b])=>rs.some(r=>same(a,b,r)))})}
+  return groundUp(ps.map(p=>moved3(p,p.m)).sort((a,b)=>middle(a)[1]-middle(b)[1]),p=>low(p)<.05,out=>{const rs=rims(out);return p=>edges3(p).some(([a,b])=>rs.some(r=>same(a,b,r)))})}
 
 /* ---------- 3D: the scene, drawn with Three.js ---------- */
 const D3=(()=>{let G,ren,scene,camera,world,folk,marks,ghostG,floorM,ready,busy=0,spinT=0;const geo={},mats={},tex={},view={a:.62,e:.4,d:13,x:0,y:1.4,z:0,ta:null};
@@ -1121,11 +1128,18 @@ const D3=(()=>{let G,ren,scene,camera,world,folk,marks,ghostG,floorM,ready,busy=
     if(folk.visible)for(const o of folk.children){o.updateMatrixWorld();const m=new G.Mesh(o.geometry,black);m.matrixAutoUpdate=false;m.matrix.copy(o.matrixWorld);m.renderOrder=9;tintScene.add(m)}
     tintCam.position.copy(sun.position);tintCam.lookAt(0,0,0);tintCam.updateMatrixWorld();tintM.multiplyMatrices(tintCam.projectionMatrix,tintCam.matrixWorldInverse);const old=ren.getRenderTarget();ren.setRenderTarget(tint);ren.render(tintScene,tintCam);ren.setRenderTarget(old)}
   const pose3=(o,m)=>{const n=v3.x(m[1],m[2]);o.matrixAutoUpdate=false;o.matrix.set(m[1][0],m[2][0],n[0],m[0][0],m[1][1],m[2][1],n[1],m[0][1],m[1][2],m[2][2],n[2],m[0][2],0,0,0,1);return o};
+  /* A letter that is spread over four tiles, two by two. Each tile has its own quarter, on its outer side. */
+  const inks={};function letter(sign,dark){return inks[sign]??=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const t=new G.CanvasTexture(c),x=c.getContext('2d');t.colorSpace=G.SRGBColorSpace;t.anisotropy=8;
+    const draw=()=>{x.clearRect(0,0,512,512);x.font='600 500px Fredoka,"Arial Hebrew",Arial,sans-serif';x.textAlign='center';x.lineJoin='round';const m=x.measureText(sign),y=256+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2,q=256+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;x.lineWidth=34;x.strokeStyle=dark?'#fff':'#14305e';x.strokeText(sign,q,y);x.fillStyle=dark?'#14305e':'#fff';x.fillText(sign,q,y);t.needsUpdate=true;ask()};
+    draw();document.fonts?.load('600 500px Fredoka',sign).then(draw,()=>{});return new G.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})})()}
+  function print({sign,right,down,dark}){const z=-.05-BEVEL-.008,g=new G.BufferGeometry(),q=[[0,0],[0,2],[2,2],[2,0]];g.setAttribute('position',new G.Float32BufferAttribute(q.flatMap(v=>[...v,z]),3));g.setAttribute('uv',new G.Float32BufferAttribute(q.flatMap(([x,y])=>[(right+x/2)/2,1-(down+y/2)/2]),2));g.setIndex([0,1,2,0,2,3]);
+    const o=new G.Mesh(g,letter(sign,dark));o.raycast=()=>{};return o}
   /* Each mesh is centred on its own middle, so see-through tiles are drawn back to front. */
   function mesh(p,mat){const g=new G.Group(),me=new G.Mesh(shape(p.t),mat||skin(p.t,p.c));me.castShadow=me.receiveShadow=!mat;if(!mat)g.userData.p=p;pose3(me,p.m);g.add(me);g.userData.me=me;
+    if(!mat&&p.ink)me.add(me.userData.ink=print(p.ink));
     if(!mat){const far=me.userData.far=new G.Mesh(me.geometry,me.material.far);far.receiveShadow=true;far.raycast=()=>{};me.add(far)}
     me.userData.mid=middle(p);return g}
-  function sortTiles(){const c=camera.position;for(const G0 of [world,ghostG])G0.children.forEach(g=>{const me=g.userData.me;if(me){const q=me.userData.mid;me.renderOrder=-Math.hypot(q[0]-c.x,q[1]-c.y,q[2]-c.z)*10;if(me.userData.far)me.userData.far.renderOrder=me.renderOrder-1e-4}})}
+  function sortTiles(){const c=camera.position;for(const G0 of [world,ghostG])G0.children.forEach(g=>{const me=g.userData.me;if(me){const q=me.userData.mid;me.renderOrder=-Math.hypot(q[0]-c.x,q[1]-c.y,q[2]-c.z)*10;if(me.userData.far)me.userData.far.renderOrder=me.renderOrder-1e-4;if(me.userData.ink)me.userData.ink.renderOrder=me.renderOrder+1e-4}})}
   const rimLine=(p,color)=>{const q=[...inset(solid(p.t),.03)];q.push(q[0]);const g=new G.BufferGeometry().setFromPoints(q.map(v=>new G.Vector3(v[0],v[1],0)));const l=new G.Line(g,new G.LineBasicMaterial({color,transparent:true,opacity:.95}));return pose3(l,p.m)};
   const plain={};const flatMat=(c,o)=>plain[c+o]??=new G.MeshBasicMaterial({color:new G.Color(c).multiplyScalar(1.5),transparent:true,opacity:o,side:G.DoubleSide,depthWrite:false});
   const clear=g=>{while(g.children.length)g.remove(g.children[0])};
@@ -1216,7 +1230,7 @@ function built(){
   if(S.view==='free3')return{ps:S.free3,friend:S.friend?1:0};
   const b=find(S.id),done=S.view==='guide3'?S.fill.every(Boolean):S.step>=b.ps.length;
   const ps=S.view==='guide3'?S.slots.filter((_,i)=>S.fill[i]):b.ps.slice(0,S.step+1),left=Physics.left?.tiles;
-  return{ps:left?ps.map((p,i)=>({...p,m:left[i]})):ps,friend:done?b.friend||0:0}}
+  return{ps:left?ps.map((p,i)=>({...p,m:left[i]})):Dreidel.moved(ps),friend:done?b.friend||0:0}}
 
 /* ---------- 3D: physics. It runs on a copy. Turning it off keeps what came of it: in the builder as the new build,
    on the other screens only until you go on to another step or screen. ---------- */
@@ -1256,7 +1270,7 @@ const Physics=(()=>{
     const turn=++starting;$('tip').textContent='Getting the physics ready...';
     try{
       const R=await load();if(turn!==starting)return;
-      tiles=built().ps;S.sel=-1;if(isFree())S.arm=null;draw3();sim=window.magnetPhysics.create(R,tiles.map(piece),D3.friend);first=sim.snapshot();
+      Dreidel.halt();tiles=built().ps;S.sel=-1;if(isFree())S.arm=null;draw3();sim=window.magnetPhysics.create(R,tiles.map(piece),D3.friend);first=sim.snapshot();
       sTurn();tray();draw3();D3.move(step)
     }catch(e){console.error(e);if(turn===starting)$('tip').textContent='Physics could not start here. Check the connection and try again.'}}
   /* Every move is remembered by how things stood before it. */
@@ -1280,7 +1294,7 @@ const Physics=(()=>{
     left={friend:end.friend};
     if(moved&&tiles===S.free3){
       /* The moves become steps of the builder. */
-      const put=ms=>tiles.map((p,i)=>({t:p.t,c:p.c,m:ms[i]})),states=[was];
+      const put=ms=>tiles.map((p,i)=>moved3(p,ms[i])),states=[was];
       for(const{tiles:ms,floating}of steps)if(!floating&&!alike(states.at(-1),ms))states.push(ms);
       if(states.length>1&&alike(states.at(-1),now))states.pop();
       states.forEach(ms=>mark(put(ms)));
@@ -1327,6 +1341,36 @@ const Physics=(()=>{
       D3.ask()},
     /* A tap next to everything drops the floating tile. */
     away(){if(sim?.floating){record();sim.release();sPlop();D3.ask()}}}})();
+
+/* ---------- 3D: the finished dreidel spins and falls on a letter. builds/dreidel.js says how. ---------- */
+const Dreidel=(()=>{
+  const {LETTERS,STANDING,mover,spin}=window.magnetDreidel,LOOK={y:-2.4,e:.42};   // LOOK: the eye goes along with it, and a little higher around, to read the letter
+  let pose=null,run=null,time=0,ticks=0,seen=0,beside=[0,0],fallen=null;
+  /* Only a whole dreidel on a screen that follows a ready build. In the builder it is just tiles. */
+  const ready=()=>is3()&&!isFree()&&!!find(S.id)?.spins&&(S.view==='guide3'?S.fill.every(Boolean):S.step>=find(S.id).ps.length);
+  const moved=ps=>{if(!pose||!ready())return ps;const{tile}=mover(pose);return ps.map(p=>moved3(p,tile(p.m)))};
+  const whole=()=>S.view==='guide3'?S.slots:find(S.id).ps;
+  const show=()=>{if(pose)D3.place(moved(whole()).map(p=>p.m))};
+  /* Moves the eye by how much changed, so whoever looks around meanwhile keeps their own view. */
+  const follow=down=>{const V=D3.view,k=down-seen;if(!seen&&run)beside=run.to;seen=down;V.x+=beside[0]*k;V.z+=beside[1]*k;V.y+=LOOK.y*k;V.e=Math.max(.04,Math.min(1.5,V.e+LOOK.e*k))};
+  function step(seconds){
+    const was=time;time=Math.min(run.ends,time+seconds);pose=run.pose(time);follow(run.down(time));show();
+    const turns=Math.floor(pose.round/Math.PI);if(turns!==ticks&&time<run.lands){ticks=turns;tone(330+260*(1-time/run.lands),0,.05,.05,'triangle')}
+    if(was<run.lands&&time>=run.lands){sPlop();sClick()}
+    if(time<run.ends)return true;
+    fallen=LETTERS[run.letter];run=null;tone(660,0,.12,.14);tone(880,.1,.2,.14);$('tip').textContent=hint();queueMicrotask(()=>{if(!run&&!Physics.on)D3.move(null)});return false}
+  const hint=()=>run?'Round and round it goes...':fallen?`${fallen.name}: ${fallen.rule} Tap the dreidel to spin again.`:'Tap the dreidel to spin it.';
+  const halt=()=>{run=null};
+  return{moved,show,halt,get ready(){return ready()},get hint(){return hint()},get pose(){return pose},get fallen(){return fallen},
+    spin(){
+      if(run||!ready()||!D3.on)return;
+      if(Physics.left){Physics.leave();pose=null;seen=0;draw3()}
+      fallen=null;time=ticks=0;run=spin({from:pose??STANDING,eye:D3.view.a,letter:Math.floor(Math.random()*LETTERS.length)});
+      /* Whoever asked for less motion sees where it fell right away. */
+      if(matchMedia('(prefers-reduced-motion:reduce)').matches)time=run.lands-.001;
+      D3.view.ta=null;$('tip').textContent=hint();D3.move(step)},
+    /* Back on its point, as it was built. */
+    reset(){if(run)D3.move(null);if(seen)follow(0);pose=run=fallen=null}}})();
 
 /* ---------- 3D: little toys that live around a build ----------
    toys/models.js says how they look, toys/ground.js where there is room to walk, toys/troupe.js what they do. */
@@ -1460,6 +1504,7 @@ function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button
   else if(v==='guide3'){const i=nextSlot(),p=S.slots[i],placed=S.slots.filter((_,k)=>S.fill[k]);
     D3.show(placed,{ghosts:p?[{p,i,on:true}]:[],pop:popI>=0?placed.indexOf(S.slots[popI]):-1,friend:p?0:find(S.id).friend||0});if(p)D3.turnTo(p);tip=guideTip()}
   else if(v==='steps3'){const ps=find(S.id).ps,n=S.step;D3.show(ps.slice(0,n),{now:ps[n],friend:ps[n]?0:find(S.id).friend||0});if(ps[n])D3.turnTo(ps[n]);else D3.face(find(S.id).a);if(!n)tip='Drag to look around it.'}
+  if(Dreidel.ready){if(!Physics.on&&!Physics.left)Dreidel.show();tip=Physics.on||Physics.left?tip:Dreidel.hint}else if(v==='steps3'&&!S.step)tip=find(S.id).note||tip;
   popI=-1;$('tip').textContent=tip}
 function put3(p,how){mark();S.free3.push({t:p.t,c:p.c,m:p.m});S.sel=popI=S.free3.length-1;S.last=how;if(!pick(S.arm||p.t))S.arm=null;how?sClick():sPlop();changed()}
 function addFloor(t,x,z){const c=pick(t);if(!c)return;const q=solid(t),cx=(Math.min(...q.map(v=>v[0]))+wide(q))/2,cy=high(q)/2,p={t,c,m:[[x-cx,0,z-cy],[1,0,0],[0,0,1]]};if(S.free3.some(o=>overlap3(p,o)))return sPlop();S.arm=t;put3(p,null)}
@@ -1485,6 +1530,7 @@ function hover3(t,c,x,y){if(!D3.on)return false;if(S.view==='guide3'){const i=D3
 function drop3(t,c,x,y){hv=null;if(S.view==='guide3'){const i=D3.ghostAt(x,y,t);return i>=0?placeNext():sPlop()}
   S.arm=t;const r=D3.dotAt(x,y,46);if(r)return addRim(t,r);const f=D3.floorAt(x,y);if(f)addFloor(t,...f)}
 function tap3(x,y){if(!D3.on)return;if(Physics.on)return Physics.away();
+  if(Dreidel.ready){if(D3.touch(x,y))Dreidel.spin();return}
   if(S.view==='guide3'){if(D3.ghostAt(x,y)>=0)placeNext();return}
   if(S.view!=='free3')return;
   if(S.mode==='remove'){const i=D3.tileAt(x,y);if(i>=0){S.sel=i;drop1()}return}
@@ -1505,7 +1551,7 @@ function tap3(x,y){if(!D3.on)return;if(Physics.on)return Physics.away();
 
 /* ---------- Party ---------- */
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const f=document.createDocumentFragment(),a=[];for(let i=0;i<44;i++){const b=document.createElement('div');b.className='bit c-'+COLORS[i%6];b.style.cssText=`left:${Math.random()*100}vw;top:-30px;--x:${Math.random()*160-80}px;--r:${Math.random()*1000-500}deg;animation-delay:${Math.random()*.7}s;clip-path:${i%2?'polygon(50% 0,100% 100%,0 100%)':'none'}`;a.push(b);f.append(b)}document.body.append(f);setTimeout(()=>a.forEach(b=>b.remove()),3400)}
-function party(b){sWin();confetti();if(b.d3)D3.spin(b.a??.62);else setTimeout(()=>$('fx')?.setAttribute('class',b.fx||'hop'),300)}
+function party(b){sWin();confetti();if(b.spins)Dreidel.spin();else if(b.d3)D3.spin(b.a??.62);else setTimeout(()=>$('fx')?.setAttribute('class',b.fx||'hop'),300)}
 
 /* ---------- Buttons and start ---------- */
 function sndIcon(){
