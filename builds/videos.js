@@ -1,4 +1,4 @@
-/* 3D builds made after building videos, and a few big ones of our own (castle, ship, launch), tile by tile in the order you would build them.
+/* 3D builds made after building videos, and a few big ones of our own (castle, ship, launch, train, dinosaurs), tile by tile in the order you would build them.
    Where a video uses a tile that is not in the box (long right triangles, mini triangles), the nearest tiles that fit stand in.
    Sizes: a square is 2 wide, y is up, z points to the front. */
 window.videoBuilds = ({ thru, v3 }) => {
@@ -230,9 +230,53 @@ window.videoBuilds = ({ thru, v3 }) => {
       ...[2, 6].map(y => flat('orange', H + 1, y, 0)), ...roof(x, 8, 0, ['blue', 'blue', 'blue', 'blue'])];
   };
 
+  /* An engine with a six-sided boiler, a cab with a coal wagon, and a coach. You can walk from the last door right into the boiler. */
+  const steamTrain = () => {
+    const deck = H;  // the floor of every wagon lies on wheels that are half a hexagon
+    const wheels = (x, z) => both(s => [[[x, H], [x + 2, H], [x + 1, 0]], [[x + 1, 0], [x + 3, 0], [x + 2, H]], [[x + 2, H], [x + 4, H], [x + 3, 0]]].map((t, i) => sideEqui(i % 2 ? 'orange' : 'red', s * z, ...t)));
+    /* The big wheels stand outside and hold on to the widest edge of the boiler. */
+    const rim = k => [1 + 2 * Math.cos(60 * k * DEG), H + 2 * Math.sin(60 * k * DEG)], bigWheels = both(s => range(6).map(k => sideEqui(k % 2 ? 'orange' : 'red', 2 * s, [1, H], rim(k), rim(k + 1))));
+    /* A floor or a roof, 4 long and 4 wide: squares in the middle, narrow tiles at the sides. */
+    const across = (y, xs, mid, edge) => xs.flatMap(x => [flat(mid, x + 1, y, 0), ...both(s => square('half ' + edge, [x, y, s], [x, y, 2 * s], [x + 2, y, 2 * s]))]);
+    /* Narrow walls beside a doorway at x. */
+    const jambs = (c, x, y) => both(s => wall('half ' + c, [x, s], [x, 2 * s], y));
+    const wagon = (x, c, floor) => [...wheels(x, 2), ...[[[x, H], [x + 1, 0]], [[x + 4, H], [x + 3, 0]]].flatMap(([p, q]) => [plank(c, p, q), ...both(s => square('half ' + c, at(p, s), at(p, 2 * s), at(q, 2 * s)))]), ...across(deck, [x, x + 2], floor, floor === 'green' ? 'yellow' : 'purple')];
+    const ring = [[-1, H], [-2, 2 * H], [-1, 3 * H], [1, 3 * H], [2, 2 * H], [1, H]], spot = (x, [z, y]) => [x, y, z];
+    const boiler = [...[0, 2].flatMap(x => range(5).map(k => square(k === 2 ? 'blue' : x ? 'green' : 'blue', spot(x, ring[k]), spot(x + 2, ring[k]), spot(x + 2, ring[k + 1])))),
+      ...range(6).map(k => equi(k % 2 ? 'yellow' : 'orange', [0, 2 * H, 0], spot(0, ring[k]), spot(0, ring[(k + 1) % 6])))];
+    const crown = (c, x, y) => { const q = [[x - 1, 1], [x + 1, 1], [x + 1, -1], [x - 1, -1]]; return range(4).map(i => { const [a, b] = [q[i], q[(i + 1) % 4]]; return thru('castle', c, [a[0], y + 1, a[1]], [b[0], y + 1, b[1]], [b[0], y, b[1]]); }); };
+    const sides = (spec, x, y) => both(s => wall(spec, [x, 2 * s], [x + 2, 2 * s], y));
+    return [...wheels(0, 1), plank('purple', [0, H], [1, 0]), plank('purple', [4, H], [3, 0]), plank('orange', [0, H], [-1, 0]), flat('green', 1, deck, 0), flat('green', 3, deck, 0),
+      ...boiler, ...bigWheels, ...room(1, 3 * H, 0, ['purple', 'purple', 'purple', 'purple']), ...crown('orange', 1, 3 * H + 2), ...roof(3, 3 * H, 0, ['yellow', 'orange', 'yellow', 'orange']),
+      ...wagon(4, 'purple', 'green'), ...sides('green', 4, deck), ...jambs('yellow', 4, deck), ...jambs('yellow', 6, deck), ...sides('panes blue', 4, deck + 2), ...jambs('yellow', 4, deck + 2), ...jambs('yellow', 6, deck + 2), wall('green', [6, -1], [6, 1], deck + 2),
+      ...across(deck + 4, [4], 'red', 'red'), ...sides('blue', 6, deck), ...jambs('purple', 8, deck),
+      flat('orange', 9, deck, 0),
+      ...wagon(10, 'purple', 'yellow'), ...[10, 12].flatMap(x => sides(x > 10 ? 'panes blue' : 'panes yellow', x, deck)), ...jambs('yellow', 10, deck), ...jambs('yellow', 14, deck), wall('green', [14, -1], [14, 1], deck),
+      ...across(deck + 2, [10, 12], 'green', 'purple'), ...both(s => [10, 12].map(x => thru('castle', 'orange', [x, deck + 3, 2 * s], [x + 2, deck + 3, 2 * s], [x + 2, deck + 2, 2 * s])))];
+  };
+
+  /* A long-necked dinosaur with a tail to slide down, a way through under its belly, and its baby in front. Both are side views, 2 wide. */
+  const dinosaurs = () => {
+    const face = (f) => both(z => f(z)), top = 6 + H, run = Math.sqrt(36 - 16), slide = k => [-3 - k * run / 3, 4 - k * 4 / 3], spike = k => { const [x, y] = slide(k); return [x - run / 6 - H * 2 / 3, y - 2 / 3 + H * run / 6]; };
+    /* One piece of neck leans forward (s = -1: to the left): two triangles on each side, a tile in front and one behind. */
+    const lean = (x, y, a, b, c, s = 1) => [...face(z => [sideEqui(a, z, [x, y], [x + 2 * s, y], [x + s, y + H]), sideEqui(b, z, [x + 2 * s, y], [x + s, y + H], [x + 3 * s, y + H])]), plank(c, [x, y], [x + s, y + H]), plank(c, [x + 2 * s, y], [x + 3 * s, y + H])];
+    const plates = (c, x, y) => face(z => sideEqui(c, z, [x, y], [x + 2, y], [x + 1, y + H]));
+    const parent = [...room(-2, 0, 0, ['green', 'green', 'green', 'green']), ...room(2, 0, 0, ['green', 'green', 'green', 'green']), ...[-2, 0, 2].map(x => flat('yellow', x, 2, 0)),
+      ...[-3, -1, 1].flatMap((x, i) => face(z => wall(i === 1 ? 'yellow' : 'green', [x, z], [x + 2, z], 2))), wall('green', [-3, -1], [-3, 1], 2), wall('green', [3, -1], [3, 1], 2), ...[-2, 0, 2].map(x => flat('green', x, 4, 0)),
+      ...range(3).map(k => plank(['green', 'yellow', 'green'][k], slide(k), slide(k + 1))), ...face(z => range(3).map(k => sideEqui(['orange', 'red', 'orange'][k], z, slide(k), slide(k + 1), spike(k)))), ...face(z => range(2).map(k => sideEqui('green', z, spike(k), spike(k + 1), slide(k + 1)))), equi('green', [slide(3)[0], 0, 1], [slide(3)[0], 0, -1], [slide(3)[0] - H, 0, 0]),
+      ...room(0, 4, 0, ['green', 'green', 'green', 'green']), ...face(z => sideRight('green', z, [-1, 4], [-3, 4], [-1, 6])), flat('yellow', 0, 6, 0), ...plates('red', -1, 6),
+      ...lean(1, 4, 'green', 'yellow', 'green'), flat('green', 3, 4 + H, 0), ...room(3, 4 + H, 0, ['yellow', 'green', 'yellow', 'green']), flat('green', 3, top, 0),
+      ...room(3, top, 0, ['panes blue', null, 'panes blue', 'green']), flat('green', 3, top + 2, 0), flat('red', 5, top, 0), ...face(z => sideRight('green', z, [4, top], [6, top], [4, top + 2])), ...plates('orange', 2, top + 2)];
+    const x = 11, chin = 2 + H;  // the baby looks up at its parent
+    const baby = [...room(x, 0, 0, ['blue', 'blue', 'blue', 'blue']), flat('blue', x, 2, 0), ...face(z => sideRight('blue', z, [x + 1, 0], [x + 3, 0], [x + 1, 2])),
+      ...lean(x + 1, 2, 'blue', 'yellow', 'blue', -1), flat('red', x - 1, chin, 0), ...face(z => sideRight('blue', z, [x, chin], [x - 2, chin], [x, chin + 2])), plank('purple', [x, chin], [x, chin + 2])];
+    return [...parent, ...baby];
+  };
+
   const build = (id, name, ps, more) => ({ id, name, d3: 1, ps, ...more });
   return [
     build('royal', 'Royal Castle', royalCastle(), { a: .42, e: .42 }),
+    build('train', 'Steam Train', steamTrain(), { a: -.4, e: .26 }), build('dinos', 'Dinosaur Family', dinosaurs(), { a: .35, e: .22 }),
     build('ship', 'Pirate Ship', pirateShip(), { a: -.55, e: .36 }), build('launch', 'Rocket Launch', rocketLaunch(), { a: .5, e: .22 }),
     build('tree', 'Christmas Tree', christmasTree(), { a: .3, e: .24 }), build('robot3', 'Big Robot', robot(), { a: .4, e: .2 }), build('garage', 'Car Garage', garage(), { a: .55, e: .45 }),
     build('elephant', 'Elephant Slide', elephant(), { a: -.3, e: .3 }), build('wheel', 'Ferris Wheel Slide', ferrisWheel(), { a: .45, e: .25 }), build('stairs', 'Spiral Stairs', spiralStairs(), { a: .1, e: .45 }),

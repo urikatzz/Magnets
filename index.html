@@ -485,7 +485,7 @@ dialog.detail{width:840px}
   </header>
   <div id="dlgBody"></div>
 </dialog>
-<script src="builds/videos.js?v=3"></script>
+<script src="builds/videos.js?v=4"></script>
 <script>
 {
 const $=id=>document.getElementById(id), H=Math.sqrt(3), R=Math.PI/180;
@@ -1229,7 +1229,7 @@ const Physics=(()=>{
   let engine=null,rapier=null,sim=null,held=null,tiles=[],starting=0,clicked=0,grip=null,first=null,steps=[],left=null,ending=0;
   /* The engine is big, so it is only fetched the first time someone wants it. */
   /* Raise ?v= whenever magnets.js changes, so a browser never pairs this page with an old copy of it. */
-  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=11')])
+  const load=()=>engine??=Promise.all([import(ENGINE).then(async m=>{const R=m.default??m;await R.init({});return R}),D3.script('physics/magnets.js?v=12')])
     .then(([R])=>R).catch(e=>{engine=null;throw e});
   const prepare=()=>load().then(R=>rapier=R).catch(e=>console.error(e));
   /* A world where the tiles stay as they are, for the toys while physics is off. Null while the engine is not here yet. */

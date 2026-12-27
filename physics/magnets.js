@@ -568,7 +568,11 @@ window.magnetPhysics = (() => {
           i.w = add(i.w, sub(add([0, 0, 0], lean, GUEST.upright), i.w), k); i.v = [i.v[0] * (1 - STEP * GUEST.soft), i.v[1], i.v[2] * (1 - STEP * GUEST.soft)];
         }
       }
-      if (ticks % PULL.every === 0) { seek(); steady(); if (!frozen) drowse(); }
+      if (ticks % PULL.every === 0) {
+        seek(); steady();
+        /* Two tiles that fell asleep just now stop pulling at each other: neither can move, so there is nothing to work out (it would divide by zero). */
+        if (!frozen) { drowse(); pulls = pulls.filter(h => !h.a.asleep || !h.b.asleep); }
+      }
       const before = bonds.length;
       let active = bonds.filter(bond => !bond.a.asleep || !bond.b.asleep);
       for (const bond of active) {

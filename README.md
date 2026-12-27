@@ -15,7 +15,7 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `index.html`: the whole game (page, styles, tile shapes, builds, snapping, 3D scene)
 - `ui/`: the title, magnet icon and castle artwork for wide and narrow screens
 - `tiles/`: one picture per shape and color, the floor and the grass. `all.js` holds copies of the same pictures, used when the browser will not hand the files to WebGL
-- `builds/videos.js`: 16 ready 3D builds copied from building videos, such as the Christmas tree and the car garage, and three big ones of our own: the Royal Castle, the Pirate Ship and the Rocket Launch
+- `builds/videos.js`: 16 ready 3D builds copied from building videos, such as the Christmas tree and the car garage, and five big ones of our own: the Royal Castle, the Pirate Ship, the Rocket Launch, the Steam Train and the Dinosaur Family
 - `thumbs/`: pictures of the ready 3D builds
 - `render/sunny.js`: contact shadows, haze, glow and film colors
 - `render/sky.js`: the sky that lights the scene
