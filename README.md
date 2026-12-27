@@ -39,7 +39,7 @@ Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see which shap
 
 ## The dreidel
 
-When the last tile is placed, the dreidel spins on its point, wobbles and falls on a random letter: Nun, Gimel, Hey or Pey. Tap it to spin it again. Each square carries a quarter of a letter, so the letters stay on their tiles when the build is changed or falls apart with Physics on.
+When the last tile is placed, the dreidel spins on its point, wobbles and falls on a random side. Its color says what happens in the game: blue nothing, red you win everything, green you win half, yellow put one in. Tap it to spin it again.
 
 ## Changing a build
 

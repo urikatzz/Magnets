@@ -486,7 +486,7 @@ dialog.detail{width:840px}
   <div id="dlgBody"></div>
 </dialog>
 <script src="builds/shapes.js?v=1"></script>
-<script src="builds/dreidel.js?v=1"></script>
+<script src="builds/dreidel.js?v=2"></script>
 <script src="builds/videos.js?v=5"></script>
 <script src="builds/booklet.js?v=1"></script>
 <script>
@@ -1051,8 +1051,8 @@ function options(k,rim,ps){const {a,b}=rim,L=v3.len(v3.sub(b,a)),u=v3.unit(v3.su
         sc-=Y[1]*.8;out.push({p,f,i,off,key,sc,hit})}}});
   out.sort((x,y)=>y.sc-x.sc);const seen=new Set(),spin=k==='panes'||k==='slots';
   return out.filter(o=>{const q=o.key+(spin?Math.round(o.p.m[2][0]*2)+','+Math.round(o.p.m[2][1]*2)+','+Math.round(o.p.m[2][2]*2):'');if(seen.has(q))return false;seen.add(q);return true})}
-/* A tile somewhere else. It keeps what is printed on it. */
-const moved3=(p,m)=>({t:p.t,c:p.c,m,...p.ink&&{ink:p.ink}});
+/* A tile somewhere else. */
+const moved3=(p,m)=>({t:p.t,c:p.c,m});
 function order3(ps){const low=p=>Math.min(...solid(p.t).map(v=>at3(p.m,v)[1])),same=(a,b,r)=>near(r.a,a)&&near(r.b,b)||near(r.a,b)&&near(r.b,a);
   return groundUp(ps.map(p=>moved3(p,p.m)).sort((a,b)=>middle(a)[1]-middle(b)[1]),p=>low(p)<.05,out=>{const rs=rims(out);return p=>edges3(p).some(([a,b])=>rs.some(r=>same(a,b,r)))})}
 
@@ -1128,18 +1128,11 @@ const D3=(()=>{let G,ren,scene,camera,world,folk,marks,ghostG,floorM,ready,busy=
     if(folk.visible)for(const o of folk.children){o.updateMatrixWorld();const m=new G.Mesh(o.geometry,black);m.matrixAutoUpdate=false;m.matrix.copy(o.matrixWorld);m.renderOrder=9;tintScene.add(m)}
     tintCam.position.copy(sun.position);tintCam.lookAt(0,0,0);tintCam.updateMatrixWorld();tintM.multiplyMatrices(tintCam.projectionMatrix,tintCam.matrixWorldInverse);const old=ren.getRenderTarget();ren.setRenderTarget(tint);ren.render(tintScene,tintCam);ren.setRenderTarget(old)}
   const pose3=(o,m)=>{const n=v3.x(m[1],m[2]);o.matrixAutoUpdate=false;o.matrix.set(m[1][0],m[2][0],n[0],m[0][0],m[1][1],m[2][1],n[1],m[0][1],m[1][2],m[2][2],n[2],m[0][2],0,0,0,1);return o};
-  /* A letter that is spread over four tiles, two by two. Each tile has its own quarter, on its outer side. */
-  const inks={};function letter(sign,dark){return inks[sign]??=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const t=new G.CanvasTexture(c),x=c.getContext('2d');t.colorSpace=G.SRGBColorSpace;t.anisotropy=8;
-    const draw=()=>{x.clearRect(0,0,512,512);x.font='600 500px Fredoka,"Arial Hebrew",Arial,sans-serif';x.textAlign='center';x.lineJoin='round';const m=x.measureText(sign),y=256+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2,q=256+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;x.lineWidth=34;x.strokeStyle=dark?'#fff':'#14305e';x.strokeText(sign,q,y);x.fillStyle=dark?'#14305e':'#fff';x.fillText(sign,q,y);t.needsUpdate=true;ask()};
-    draw();document.fonts?.load('600 500px Fredoka',sign).then(draw,()=>{});return new G.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})})()}
-  function print({sign,right,down,dark}){const z=-.05-BEVEL-.008,g=new G.BufferGeometry(),q=[[0,0],[0,2],[2,2],[2,0]];g.setAttribute('position',new G.Float32BufferAttribute(q.flatMap(v=>[...v,z]),3));g.setAttribute('uv',new G.Float32BufferAttribute(q.flatMap(([x,y])=>[(right+x/2)/2,1-(down+y/2)/2]),2));g.setIndex([0,1,2,0,2,3]);
-    const o=new G.Mesh(g,letter(sign,dark));o.raycast=()=>{};return o}
   /* Each mesh is centred on its own middle, so see-through tiles are drawn back to front. */
   function mesh(p,mat){const g=new G.Group(),me=new G.Mesh(shape(p.t),mat||skin(p.t,p.c));me.castShadow=me.receiveShadow=!mat;if(!mat)g.userData.p=p;pose3(me,p.m);g.add(me);g.userData.me=me;
-    if(!mat&&p.ink)me.add(me.userData.ink=print(p.ink));
     if(!mat){const far=me.userData.far=new G.Mesh(me.geometry,me.material.far);far.receiveShadow=true;far.raycast=()=>{};me.add(far)}
     me.userData.mid=middle(p);return g}
-  function sortTiles(){const c=camera.position;for(const G0 of [world,ghostG])G0.children.forEach(g=>{const me=g.userData.me;if(me){const q=me.userData.mid;me.renderOrder=-Math.hypot(q[0]-c.x,q[1]-c.y,q[2]-c.z)*10;if(me.userData.far)me.userData.far.renderOrder=me.renderOrder-1e-4;if(me.userData.ink)me.userData.ink.renderOrder=me.renderOrder+1e-4}})}
+  function sortTiles(){const c=camera.position;for(const G0 of [world,ghostG])G0.children.forEach(g=>{const me=g.userData.me;if(me){const q=me.userData.mid;me.renderOrder=-Math.hypot(q[0]-c.x,q[1]-c.y,q[2]-c.z)*10;if(me.userData.far)me.userData.far.renderOrder=me.renderOrder-1e-4}})}
   const rimLine=(p,color)=>{const q=[...inset(solid(p.t),.03)];q.push(q[0]);const g=new G.BufferGeometry().setFromPoints(q.map(v=>new G.Vector3(v[0],v[1],0)));const l=new G.Line(g,new G.LineBasicMaterial({color,transparent:true,opacity:.95}));return pose3(l,p.m)};
   const plain={};const flatMat=(c,o)=>plain[c+o]??=new G.MeshBasicMaterial({color:new G.Color(c).multiplyScalar(1.5),transparent:true,opacity:o,side:G.DoubleSide,depthWrite:false});
   const clear=g=>{while(g.children.length)g.remove(g.children[0])};
@@ -1342,9 +1335,9 @@ const Physics=(()=>{
     /* A tap next to everything drops the floating tile. */
     away(){if(sim?.floating){record();sim.release();sPlop();D3.ask()}}}})();
 
-/* ---------- 3D: the finished dreidel spins and falls on a letter. builds/dreidel.js says how. ---------- */
+/* ---------- 3D: the finished dreidel spins and falls on a side. builds/dreidel.js says how. ---------- */
 const Dreidel=(()=>{
-  const {LETTERS,STANDING,mover,spin}=window.magnetDreidel,LOOK={y:-2.4,e:.42};   // LOOK: the eye goes along with it, and a little higher around, to read the letter
+  const {SIDES,STANDING,mover,spin}=window.magnetDreidel,LOOK={y:-2.4,e:.42};   // LOOK: the eye goes along with it, and a little higher around, to see which side is on top
   let pose=null,run=null,time=0,ticks=0,seen=0,beside=[0,0],fallen=null;
   /* Only a whole dreidel on a screen that follows a ready build. In the builder it is just tiles. */
   const ready=()=>is3()&&!isFree()&&!!find(S.id)?.spins&&(S.view==='guide3'?S.fill.every(Boolean):S.step>=find(S.id).ps.length);
@@ -1358,14 +1351,14 @@ const Dreidel=(()=>{
     const turns=Math.floor(pose.round/Math.PI);if(turns!==ticks&&time<run.lands){ticks=turns;tone(330+260*(1-time/run.lands),0,.05,.05,'triangle')}
     if(was<run.lands&&time>=run.lands){sPlop();sClick()}
     if(time<run.ends)return true;
-    fallen=LETTERS[run.letter];run=null;tone(660,0,.12,.14);tone(880,.1,.2,.14);$('tip').textContent=hint();queueMicrotask(()=>{if(!run&&!Physics.on)D3.move(null)});return false}
+    fallen=SIDES[run.side];run=null;tone(660,0,.12,.14);tone(880,.1,.2,.14);$('tip').textContent=hint();queueMicrotask(()=>{if(!run&&!Physics.on)D3.move(null)});return false}
   const hint=()=>run?'Round and round it goes...':fallen?`${fallen.name}: ${fallen.rule} Tap the dreidel to spin again.`:'Tap the dreidel to spin it.';
   const halt=()=>{run=null};
   return{moved,show,halt,get ready(){return ready()},get hint(){return hint()},get pose(){return pose},get fallen(){return fallen},
     spin(){
       if(run||!ready()||!D3.on)return;
       if(Physics.left){Physics.leave();pose=null;seen=0;draw3()}
-      fallen=null;time=ticks=0;run=spin({from:pose??STANDING,eye:D3.view.a,letter:Math.floor(Math.random()*LETTERS.length)});
+      fallen=null;time=ticks=0;run=spin({from:pose??STANDING,eye:D3.view.a,side:Math.floor(Math.random()*SIDES.length)});
       /* Whoever asked for less motion sees where it fell right away. */
       if(matchMedia('(prefers-reduced-motion:reduce)').matches)time=run.lands-.001;
       D3.view.ta=null;$('tip').textContent=hint();D3.move(step)},
