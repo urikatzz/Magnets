@@ -34,9 +34,9 @@ Saved builds are kept in the browser, not in this folder.
 
 ## Building a ready build
 
-Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see how many magnets it uses, by shape and color. Magnets never run out: the 3D and flat builders have no limits and no counts, and neither does "Play it here".
+Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see how many magnets it uses, by shape and color. Magnets never run out: the 3D and flat builders have no limits and no counts.
 
-"Play it here" and "Build it for real" follow the same order, from the ground up: always the lowest tile that stands on the floor or joins what is already built. "Play it here" shows one glowing shape at a time, and only that tile can be placed.
+"Build it" shows a build tile by tile, to play on the screen or to follow with real magnets. It goes from the ground up: always the lowest tile that stands on the floor or joins what is already built. One shape glows at a time. Tap its tile, drag it there, tap the shape or press Next to place it. Back takes the last tile off, and Skip shows the finished build.
 
 ## The dreidel
 
@@ -44,7 +44,7 @@ When the last tile is placed, the dreidel spins on its point, wobbles and falls 
 
 ## Changing a build
 
-"Add or remove tiles" opens a copy of a build in the 3D or flat builder. It is on the page of every build, and also at the end of "Play it here" and "Build it for real". Step back undoes one change at a time: a tile that was added, removed, turned, folded or painted, the unicorn, or Clear all. The last step brings back what was on the floor before the build was opened.
+"Add or remove tiles" opens a copy of a build in the 3D or flat builder. It is on the page of every build, and also at the end of "Build it". Step back undoes one change at a time: a tile that was added, removed, turned, folded or painted, the unicorn, or Clear all. The last step brings back what was on the floor before the build was opened.
 
 ## Toys
 

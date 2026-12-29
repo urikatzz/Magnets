@@ -60,7 +60,6 @@ svg{display:block}[hidden]{display:none!important}
   <symbol id="tumble" viewBox="0 0 24 24"><path d="M3 21h18M6 11.5 13.5 5l6 7-7.5 6.5ZM3 4l2.5 2.5M8 2l1 2.5"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
   <symbol id="bin" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
-  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
   <symbol id="start" viewBox="0 0 24 24"><path d="M6 3.5v17L20 12Z" fill="currentColor"/></symbol>
   <symbol id="sound-on" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
   <symbol id="sound-off" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
@@ -233,8 +232,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 .slot.hot{fill-opacity:.65;stroke-dasharray:none}
 .slot.next{fill-opacity:.5;animation:pulse .7s infinite alternate}
 .slot.later{fill-opacity:.08;stroke-opacity:.35}
-.now{animation:pulse2 .6s infinite alternate}
-@keyframes pulse{to{fill-opacity:.7}}@keyframes pulse2{from{opacity:.35}}
+@keyframes pulse{to{fill-opacity:.7}}
 .pop{animation:pop .28s ease-out}@keyframes pop{0%{scale:1.14}60%{scale:.96}}
 #sv .tile{cursor:grab}
 #fx{transform-box:fill-box;transform-origin:50% 100%}
@@ -273,26 +271,25 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 #palette [aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:2px}
 #palette [aria-pressed=true] i::after{content:"";width:12px;height:6px;border:solid white;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg);filter:drop-shadow(0 1px 2px #23334f77)}
 #tray{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:9px;touch-action:none;position:relative}
-[data-view^=guide] #tray{display:flex;flex-wrap:wrap;justify-content:center}
-[data-view^=guide] .chip{flex:0 1 clamp(66px,12vw,98px)}
 .chip{position:relative;height:clamp(63px,8.2vh,80px);border-radius:17px;background:var(--table);border:1px solid var(--line);box-shadow:var(--lift);display:grid;place-items:center;touch-action:none;cursor:grab}
 .chip svg{width:80%;height:84%;position:absolute;pointer-events:none;translate:-3% 3%}
 .chip.on{box-shadow:0 3px 0 var(--blue),inset 0 0 0 3px var(--blue);background:var(--pale);border-color:var(--blue)}
-.chip:disabled{opacity:.4}
 #tray.bin::after{content:"Drop here to put it back";position:absolute;inset:0;border-radius:16px;background:#c4141fee;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:600}
 @media(hover:hover){
   :is(.chip,#palette button,#edit button):enabled:hover{translate:0 -3px}
   #mode [aria-pressed=false]:hover{background:var(--pale)}
 }
 #steps{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:16px;max-width:740px;margin:auto}
-.step-tile{border-radius:18px;aspect-ratio:1;background:var(--table);box-shadow:var(--lift);display:grid;place-items:center;overflow:hidden}
-.step-tile :is(img,svg){width:100%;height:100%;object-fit:contain;pointer-events:none}
+/* The finished build: a title and the buttons, below each other where they do not fit in one row. */
+#steps.done{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;max-width:none}
+#steps.done h2{margin:0;white-space:nowrap}#steps.done nav{justify-content:center}
+.step-tile{border-radius:18px;aspect-ratio:1;background:var(--table);box-shadow:var(--lift);display:grid;place-items:center;overflow:hidden;padding:0;border:3px solid var(--blue);touch-action:none;cursor:grab}
+.step-tile svg{width:100%;height:100%;object-fit:contain;pointer-events:none}
 #steps h2{font-size:22px;margin-bottom:3px}
-#steps p{color:var(--soft)}
 #steps progress{display:block;width:92%;height:9px;margin-top:6px;accent-color:#1677ee}
 #steps nav{display:flex;gap:10px}
-#steps nav .big,#steps nav [data-n=home]{flex:1;white-space:nowrap}#tray [data-end]{padding:12px 18px}
-:is(#steps,#tray) .glyph{width:20px;height:20px}
+#steps nav .big,#steps nav [data-n=home]{flex:1 1 auto;white-space:nowrap}
+#steps .glyph{width:20px;height:20px}
 #steps nav [data-n=end]{display:flex;align-items:center;gap:4px;white-space:nowrap}#steps nav [data-n=end] .glyph{width:18px;height:18px}
 @media(max-width:999px){
   #actions,#tools{gap:8px}#edit{gap:6px}
@@ -320,11 +317,10 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
   #tray{grid-template-columns:repeat(10,minmax(0,1fr));gap:8px 6px}
   .chip{grid-column:span 2}.chip:nth-child(6){grid-column:2/span 2}
   .chip{height:clamp(52px,7.6vh,66px)}
-  [data-view^=guide] .chip{flex-basis:calc(20% - 5px)}
   #tip{top:9px}#tip:not(:empty){font-size:14px;padding:6px 11px}
   #steps{grid-template-columns:78px minmax(0,1fr);gap:8px 14px}
   .step-tile{grid-row:span 2}
-  #steps h2{font-size:18px}#steps p{font-size:14px}#steps progress{margin-top:3px;width:100%}
+  #steps h2{font-size:18px}#steps progress{margin-top:3px;width:100%}
   #steps nav button{padding-inline:12px;font-size:16px}
   #steps nav{flex-wrap:wrap}#steps nav .edit{flex-basis:100%}
 }
@@ -345,10 +341,11 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
   #tray{grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
   .chip:nth-child(n){grid-column:auto}
   .chip{height:48px;border-radius:11px}
-  [data-view^=guide] .chip{flex-basis:9%}
   #steps{grid-template-columns:56px minmax(0,1fr) auto}
   .step-tile{grid-row:auto}
-  #steps h2{font-size:17px}#steps p{font-size:14px}#steps progress{margin-top:2px}
+  #steps h2{font-size:17px}#steps progress{margin-top:2px}
+  /* One row of buttons leaves the most room for the build. The title is still read out. */
+  #steps.done h2{position:absolute;opacity:0;pointer-events:none}#steps.done nav{flex-wrap:nowrap}#steps.done nav .edit{flex-basis:auto}#steps.done nav button{white-space:nowrap}
   #tip{top:5px}#tip:not(:empty){font-size:14px;padding:4px 10px}
 }
 .bit{position:fixed;width:16px;height:16px;z-index:6;pointer-events:none;background:var(--c);animation:fall 2.4s ease-in both}
@@ -605,7 +602,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('mtb.'+k))??d}catc
 const keep=(k,v)=>{try{localStorage.setItem('mtb.'+k,JSON.stringify(v))}catch{}};
 const ok=ps=>Array.isArray(ps)?ps.filter(p=>T[p?.t]&&COLORS.includes(p.c)&&[p.x,p.y,p.r].every(Number.isFinite)):[];
 const vec=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite),ok3=ps=>Array.isArray(ps)?ps.filter(p=>T[p?.t]&&COLORS.includes(p.c)&&p.m?.length===3&&p.m.every(vec)):[];
-const S={view:'home',id:null,free:ok(load('free',[])),free3:ok3(load('free3',[])),friend:load('friend',false),arm:null,mode:'add',mine:load('mine',[]).filter?.(m=>m&&m.id&&(m.d3?ok3(m.ps):ok(m.ps)).length)||[],mute:load('mute',false),local:load('local',false)===true,color:'blue',sel:-1,hist:[],fill:[],step:0};
+const S={view:'home',id:null,free:ok(load('free',[])),free3:ok3(load('free3',[])),friend:load('friend',false),arm:null,mode:'add',mine:load('mine',[]).filter?.(m=>m&&m.id&&(m.d3?ok3(m.ps):ok(m.ps)).length)||[],mute:load('mute',false),local:load('local',false)===true,color:'blue',sel:-1,hist:[],step:0};
 const cam={x:0,y:0,k:32};
 const is3=()=>/3$/.test(S.view),isFree=()=>S.view.startsWith('free'),table=()=>S.view==='free3'?S.free3:S.free;
 const find=id=>BUILDS.find(b=>b.id===id)||BUILDS3.find(b=>b.id===id)||S.mine.find(b=>b.id===id);
@@ -686,8 +683,7 @@ function detail(id){
   show(b.name,`<div>
     <div class="pic">${shot(b)}</div>
     <div class="row">
-      <button class="big" data-a="guide" data-id="${key}">${glyph('start')}Play it here</button>
-      <button class="alt" data-a="steps" data-id="${key}">${glyph('book')}Build it for real</button>
+      <button class="big" data-a="guide" data-id="${key}">${glyph('start')}Build it</button>
     </div>
     <div class="row">
       <button class="alt" data-a="edit" data-id="${key}">${glyph('plus')}Add or remove tiles</button>
@@ -704,13 +700,6 @@ function saveDlg(v){
   name.value=v??'Our build '+(S.mine.length+1);
   name.focus();name.select();
 }
-function winDlg(b){
-  show('Build complete!',`<div class="pic">${shot(b)}</div>
-    <p>You made ${esc(b.name)}.</p>
-    <div class="row"><button class="big" data-a="steps" data-id="${esc(b.id)}">${glyph('book')}Build it for real</button>
-      <button class="alt" data-a="guide" data-id="${esc(b.id)}">${glyph('start')}Play again</button></div>
-    <div class="row"><button class="alt" data-a="edit" data-id="${esc(b.id)}">${glyph('plus')}Add or remove tiles</button></div>`);
-}
 dialog.addEventListener('submit',e=>{
   e.preventDefault();
   const d3=S.view==='free3',ps=d3?order3(S.free3):order(S.free);
@@ -726,7 +715,7 @@ dialog.addEventListener('click',e=>{
   if(e.target===dialog){dialog.close();return}
   const a=e.target.closest('[data-a]');if(!a)return;const {a:act,id,k}=a.dataset;
   if(act==='close')dialog.close();
-  if(act==='guide'||act==='steps'){dialog.close();go(act+(find(id).d3?'3':''),id)}
+  if(act==='guide'){dialog.close();go('guide'+(find(id).d3?'3':''),id)}
   if(act==='edit'){dialog.close();editBuild(id)}
   if(act==='del')show('Delete this build?',`<p>“${esc(find(id).name)}” will be removed from this device. You can’t undo this.</p>
     <div class="row"><button class="alt" data-a="cancelDelete" data-id="${esc(id)}">Cancel</button>
@@ -743,7 +732,7 @@ function groundUp(tiles,stands,joining){const left=[...tiles],out=[];while(left.
 function order(ps){const base=ps.length?bounds(ps)[3]:0;return groundUp(ps.map(p=>({t:p.t,c:p.c,x:p.x,y:p.y,r:p.r})).sort((a,b)=>b.y-a.y||a.x-b.x),p=>base-bounds([p])[3]<.1,out=>p=>out.some(q=>overlap(p,q,-.03)))}
 
 /* ---------- Moving between screens ---------- */
-/* Builds are sorted when they are first opened, so both ways of building follow the same order. */
+/* Builds are sorted when they are first opened, so the steps go from the ground up. */
 const sorted=new WeakSet;
 const sortBuild=b=>{if(!sorted.has(b)){b.ps=(b.d3?order3:order)(b.ps);sorted.add(b)}};
 /* Opens a copy of a build in the builder, to add or remove tiles. Toys that were out stay out. */
@@ -754,8 +743,8 @@ function editBuild(id){
   go(k,id);S.hist=earlier;draw();
   if(toys)Toys.toggle();
 }
-/* 'Play it here' goes tile by tile: this is the one to place now, or -1 when the build is done. */
-const nextSlot=()=>S.fill.indexOf(false);
+/* 'Build it' goes tile by tile. S.step is how many are placed; this is the one to place now, or -1 when the build is done. */
+const slots=()=>find(S.id).ps,nextSlot=()=>S.step<slots().length?S.step:-1;
 function go(view,id){
   const previous=S.view,buildId=S.id;
   Physics.leave();Toys.leave();Dreidel.reset();S.view=view;S.id=id??null;S.sel=-1;S.step=0;$('fx')?.setAttribute('class','');S.hist=[];S.arm=null;S.mode='add';
@@ -766,17 +755,16 @@ function go(view,id){
     source?.focus({preventScroll:true});
     return;
   }
-  const b=find(id),d=is3(),fr=isFree(),st=view.startsWith('steps');
+  const b=find(id),d=is3(),fr=isFree();
   if(fr)$('name').innerHTML=(d?'3D':'Flat')+'<span> builder</span>';
   else $('name').textContent=b.name;
   $('sv').style.display=d?'none':'';$('cv').hidden=!d;
   $('mode').hidden=view!=='free3';$('edit').querySelector('[data-c=fold]').hidden=!d;
   $('save').hidden=$('actions').hidden=!fr;
-  $('tray').hidden=st;$('steps').hidden=!st;
+  $('tray').hidden=!fr;$('steps').hidden=fr;
   if(b&&!fr)sortBuild(b);
-  if(view.startsWith('guide')){S.fill=b.ps.map(()=>false);S.slots=b.ps.map(p=>({...p}))}
   tray();fit();draw()}
-function fit(){if(is3())return D3.fit(true);const W=$('board').clientWidth,Q=$('board').clientHeight,ps=S.view==='free'?S.free:S.view==='guide'?S.slots:find(S.id)?.ps;if(!W)return;
+function fit(){if(is3())return D3.fit(true);const W=$('board').clientWidth,Q=$('board').clientHeight,ps=S.view==='free'?S.free:find(S.id)?.ps;if(!W)return;
   if(!ps?.length){cam.x=cam.y=0;cam.k=Math.max(28,Math.min(48,W/12))}else{const b=bounds(ps),top=S.view==='free'?0:20;cam.k=Math.min((W-36)/(b[2]-b[0]),(Q-44-top)/(b[3]-b[1]),S.view==='free'?44:64);cam.x=(b[0]+b[2])/2;cam.y=(b[1]+b[3])/2-top/2/cam.k}
   place()}
 const place=()=>{$('world').setAttribute('transform',`translate(${$('board').clientWidth/2-cam.x*cam.k} ${$('board').clientHeight/2-cam.y*cam.k}) scale(${cam.k})`);
@@ -787,11 +775,10 @@ const toWorld=(px,py)=>{const r=$('board').getBoundingClientRect();return[(px-r.
 const toScreen=p=>{const r=$('board').getBoundingClientRect();return[(p.x-cam.x)*cam.k+r.left+r.width/2,(p.y-cam.y)*cam.k+r.top+r.height/2]};
 
 let popI=-1;
-const guideTip=()=>{const i=nextSlot(),p=S.slots[i];return p?`Next: ${p.c} ${T[p.t].one.replace(/^[A-Z](?=[a-z])/,a=>a.toLowerCase())}. ${i?'':'Tap it below, or drag it onto its shape.'}`:''};
+const guideTip=()=>!S.step?find(S.id).note||'Tap the tile below, or drag it onto its glowing shape.':S.step===1&&is3()?'Drag to look around.':'';
 function draw(){if(is3())return draw3();let s='';const v=S.view;
   if(v==='free'){s=S.free.map(shade).join('')+S.free.map((p,i)=>tile(p,i===popI?'pop':'',`data-i="${i}"`)).join('');const q=S.free[S.sel];if(q)s+=outline(q,'sel')}
-  if(v==='guide'){const on=S.slots.filter((_,i)=>S.fill[i]);s=S.slots.map((p,i)=>S.fill[i]?'':outline(p,i===nextSlot()?'slot next':'slot later',`data-s="${i}"`)).join('')+on.map(shade).join('')+S.slots.map((p,i)=>S.fill[i]?tile(p,i===popI?'pop':''):'').join('')}
-  if(v==='steps'){const ps=find(S.id).ps,n=S.step;s=ps.slice(n+1).map(p=>outline(p,'slot')).join('')+ps.slice(0,n).map(shade).join('')+ps.slice(0,n).map(p=>tile(p)).join('')+(ps[n]?tile(ps[n],'now')+outline(ps[n],'sel'):'')}
+  if(v==='guide'){const ps=slots(),n=S.step,on=ps.slice(0,n);s=ps.slice(n).map((p,i)=>outline(p,i?'slot later':'slot next',`data-s="${n+i}"`)).join('')+on.map(shade).join('')+on.map((p,i)=>tile(p,i===popI?'pop':'')).join('')}
   $('world').innerHTML=`<g id="fx">${s}</g><g id="gh"></g>`;popI=-1;
   $('tip').textContent=v==='free'?(S.free.length?'':'Tap a tile below or drag it onto the floor.'):v==='guide'?guideTip():'';
   topBar()}
@@ -801,56 +788,58 @@ function topBar(){const n=table().length;$('save').disabled=!n||(is3()&&!D3.on)|
   $('letgo').hidden=!is3()||isFree()||!D3.on||!built().ps.length;$('letgo').setAttribute('aria-pressed',Physics.playing);$('tools').inert=$('tray').inert=Physics.on;$('toys').hidden=!is3()||!D3.on;$('toys').setAttribute('aria-pressed',Toys.on);$('moretoys').hidden=$('toys').hidden||!Toys.on;$('moretoys').disabled=!Toys.room;$('fewertoys').hidden=$('moretoys').hidden||!Toys.extra}
 
 /* ---------- Tray ---------- */
-const left=()=>{const o={};S.slots.forEach((p,i)=>{if(!S.fill[i])(o[p.t]??=[]).push(p.c)});return o};
 $('palette').innerHTML=COLORS.map(c=>`<button data-c="${c}" class="c-${c}" aria-label="${c}" title="${c}"><i></i></button>`).join('');
 function tray(){
-  if(S.view.startsWith('steps'))return drawStep();
-  const free=isFree(),ps=free?table():S.slots,used=tally(ps),remaining=free?null:left(),next=free?null:S.slots[nextSlot()]?.t;
+  if(!isFree())return drawStep();
   const focused=document.activeElement.dataset.t;
-  if(free){
-    for(const button of $('palette').children)button.setAttribute('aria-pressed',button.dataset.c===S.color);
-    for(const button of $('edit').children)button.disabled=!ps[S.sel];
-  }
+  for(const button of $('palette').children)button.setAttribute('aria-pressed',button.dataset.c===S.color);
+  for(const button of $('edit').children)button.disabled=!table()[S.sel];
   /* No numbers here: how many magnets a build uses is on its card and its page. */
-  const chip=k=>{
-    const color=free?S.color:remaining[k]?.[0],label=T[k].one;
-    const selected=free?is3()&&S.arm===k&&S.mode==='add':k===next;
-    return `<button class="chip${selected?' on':''}" data-t="${k}" aria-label="${label}" title="${label}"
-      ${is3()&&free?`aria-pressed="${selected}"`:''} ${free||k===next?'':'disabled'}>
-      ${icon(k,color||used[k][0])}</button>`;
-  };
-  /* The last tile is placed: from here the build can be changed. */
-  if(!free&&!next){
-    $('tray').innerHTML=`<button class="big" data-end="edit">${glyph('plus')}Add or remove tiles</button><button class="alt" data-end="home">More builds</button>`;
-    return}
-  $('tray').innerHTML=KEYS.filter(k=>free||used[k]).map(chip).join('');
-  if(focused){
-    const target=$('tray').querySelector(`[data-t="${focused}"]:enabled`)||$('tray').querySelector('button:enabled');
-    target.focus({preventScroll:true});
-  }
+  $('tray').innerHTML=KEYS.map(k=>{
+    const label=T[k].one,selected=is3()&&S.arm===k&&S.mode==='add';
+    return `<button class="chip${selected?' on':''}" data-t="${k}" aria-label="${label}" title="${label}" ${is3()?`aria-pressed="${selected}"`:''}>
+      ${icon(k,S.color)}</button>`}).join('');
+  if(focused)$('tray').querySelector(`[data-t="${focused}"]`)?.focus({preventScroll:true});
 }
+/* The tile to place now, how far the build is, and the ways to go on or back. */
 function drawStep(){
   const b=find(S.id),n=S.step,p=b.ps[n],total=b.ps.length;
-  const piece=p?`<svg viewBox="${p.t==='tall'?'-1.8 -1.8 3.6 3.6':'-1.5 -1.5 3 3'}" aria-hidden="true">${tile(cent({t:p.t,c:p.c,r:p.r||0}))}</svg>`:shot(b);
   const title=p?p.c[0].toUpperCase()+p.c.slice(1)+' '+T[p.t].one.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase()):'Build complete!';
-  $('steps').innerHTML=`<div class="step-tile">${piece}</div>
-    <div role="status"><h2>${title}</h2><p>${p?`Step ${n+1} of ${total}`:`You made ${esc(b.name)}.`}</p>
-      <progress aria-label="Build progress" value="${Math.min(n+1,total)}" max="${total}"></progress>
+  $('steps').classList.toggle('done',!p);
+  if(!p)return $('steps').innerHTML=`<h2 role="status">${title}</h2>
+    <nav><button class="big edit" data-n="edit">${glyph('plus')}Add or remove tiles</button>
+      <button class="alt" data-n="-1">Back</button>
+      <button class="alt" data-n="start">Start again</button>
+      <button class="alt" data-n="home">More builds</button></nav>`;
+  $('steps').innerHTML=`<button class="step-tile" data-n="1" aria-label="Place the ${title.toLowerCase()}"><svg viewBox="${p.t==='tall'?'-1.8 -1.8 3.6 3.6':'-1.5 -1.5 3 3'}" aria-hidden="true">${tile(cent({t:p.t,c:p.c,r:p.r||0}))}</svg></button>
+    <div><h2 role="status">${title}</h2>
+      <progress aria-label="Build progress" value="${n}" max="${total}"></progress>
     </div>
-    <nav>${p?'':`<button class="big edit" data-n="edit">${glyph('plus')}Add or remove tiles</button>`}
-      <button class="alt" data-n="-1" ${n?'':'disabled'}>Back</button>
-      <button class="${p?'big':'alt'}" data-n="${p?1:'home'}">${!p?'More builds':n+1===total?'Finish':'Next'}</button>
-      ${n+1<total?`<button class="alt" data-n="end" aria-label="Skip to the finished build" title="Skip to the finished build">Skip<svg class="glyph" aria-hidden="true"><use href="#skip"/></svg></button>`:''}</nav>`;
+    <nav><button class="alt" data-n="-1" ${n?'':'disabled'}>Back</button>
+      <button class="big" data-n="1">${n+1===total?'Finish':'Next'}</button>
+      <button class="alt" data-n="end" aria-label="Skip to the finished build" title="Skip to the finished build">Skip<svg class="glyph" aria-hidden="true"><use href="#skip"/></svg></button></nav>`;
 }
 const cent=p=>{const q={...p,x:0,y:0},b=bounds([q]);q.x=-(b[0]+b[2])/2;q.y=-(b[1]+b[3])/2;return q};
-$('steps').addEventListener('click',e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n)return;Physics.leave();Dreidel.reset();if(n==='home')return go('home');if(n==='edit')return editBuild(S.id);
+/* Goes to any step. Tiles that physics or the dreidel moved are back in their places first. */
+function toStep(n){Physics.leave();Dreidel.reset();S.step=Math.max(0,Math.min(slots().length,n));tray();draw();sClick()}
+$('steps').addEventListener('click',e=>{
+  const button=e.target.closest('[data-n]'),n=button?.dataset.n;if(!n)return;
+  if(n==='home')return go('home');
+  if(n==='edit')return editBuild(S.id);
+  const onTile=button.matches('.step-tile');
+  /* A finger or mouse on the tile is a drag or a tap, and endDrag sees to both. */
+  if(onTile&&e.detail)return;
   /* Skipping shows the finished build right away, without the party for building it. */
-  if(n==='end'){S.step=find(S.id).ps.length;tray();draw();sClick();$('steps').querySelector('.big').focus({preventScroll:true});return}
-  S.step=Math.max(0,S.step+ +n);tray();draw();
-  if(S.step>=find(S.id).ps.length)party(find(S.id));else sClick();
-  const target=n==='-1'&&S.step>0?'[data-n="-1"]':'.big';
-  $('steps').querySelector(target).focus({preventScroll:true});
+  if(n==='1')placeNext();else toStep(n==='end'?slots().length:n==='start'?0:S.step-1);
+  const same=$('steps').querySelector(onTile?'button.step-tile':`nav [data-n="${n}"]:enabled`);
+  (same||$('steps').querySelector('nav .big')).focus({preventScroll:true});
 });
+$('steps').addEventListener('pointerdown',e=>{
+  if(!e.target.closest('button.step-tile')||D||e.button)return;
+  e.preventDefault();try{$('steps').setPointerCapture(e.pointerId)}catch{}
+  if(Physics.on||Physics.left){Physics.leave();draw()}
+  const p=slots()[S.step];
+  startDrag({t:p.t,c:p.c,x:0,y:0,r:p.r||0},e,-1,e.pointerType==='mouse'?0:46)});
 
 /* Every change in the builder is remembered by how things stood before it: the tiles, and whether the unicorn was there.
    earlier: this was another build, that was on the floor before this one was opened. */
@@ -884,8 +873,8 @@ function settle(p,rest){let s=snap(p,rest,1.1);if(s)return[s,1];if(!rest.some(q=
   for(let d=.5;d<40;d+=.5)for(let a=0;a<360;a+=30){const q={...p,x:p.x+d*Math.cos(a*R),y:p.y+d*Math.sin(a*R)};if(!rest.some(o=>overlap(q,o)))return[q,0]}return[p,0]}
 function add(p){mark();const [s,hit]=settle(p,S.free);S.free.push({t:p.t,c:p.c,x:s.x,y:s.y,r:s.r});S.sel=-1;popI=S.free.length-1;hit?sClick():sPlop();changed()}
 /* The next shape, if a dragged tile is close enough to it. */
-function slotFor(p,reach){const i=nextSlot(),s=S.slots[i];return s&&s.t===p.t&&Math.hypot(s.x-p.x,s.y-p.y)<reach?i:-1}
-function placeNext(){const i=nextSlot();if(i<0)return;S.fill[i]=true;popI=i;sClick();tray();draw();if(S.fill.every(Boolean)){const b=find(S.id);party(b);if(b.spins)return;setTimeout(()=>{if(S.view.startsWith('guide')&&S.id===b.id&&S.fill.every(Boolean)&&!$('dlg').open&&!Physics.on)winDlg(b)},2900)}}
+function slotFor(p,reach){const i=nextSlot(),s=slots()[i];return s&&s.t===p.t&&Math.hypot(s.x-p.x,s.y-p.y)<reach?i:-1}
+function placeNext(){if(nextSlot()<0)return;popI=S.step;toStep(S.step+1);if(nextSlot()<0)party(find(S.id))}
 
 /* ---------- Dragging ---------- */
 let D=null,raf=0;const touches=new Map();
@@ -893,11 +882,10 @@ const unghost=()=>{$('fly').innerHTML='';const g=$('gh');if(g)g.innerHTML='';$('
 const overTray=y=>y>$('bottom').getBoundingClientRect().top;
 function startDrag(p,e,from,lift){D={mode:'tile',p:{...p},from,id:e.pointerId,sx:e.clientX,sy:e.clientY,moved:false,lift};
   if(from>=0){const [x,y]=toWorld(e.clientX,e.clientY);D.dx=p.x-x;D.dy=p.y-y}else D.dx=D.dy=0}
-$('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b||b.disabled||D||e.button)return;
+$('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b||D||e.button)return;
   e.preventDefault();try{$('tray').setPointerCapture(e.pointerId)}catch{}
-  const t=b.dataset.t,next=isFree()?null:S.slots[nextSlot()],c=next?next.c:S.color;
-  startDrag({t,c,x:0,y:0,r:next?.r||0},e,-1,e.pointerType==='mouse'?0:46)});
-$('tray').addEventListener('click',e=>{const end=e.target.closest('[data-end]')?.dataset.end;if(end)return end==='edit'?editBuild(S.id):go('home');const b=e.target.closest('.chip');if(b&&e.detail===0&&!b.disabled)tap(b.dataset.t)});
+  startDrag({t:b.dataset.t,c:S.color,x:0,y:0,r:0},e,-1,e.pointerType==='mouse'?0:46)});
+$('tray').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b&&e.detail===0)tap(b.dataset.t)});
 function tap(t){if(S.view.startsWith('guide'))return placeNext();
   if(is3()){S.mode='add';S.arm=S.arm===t?null:t;S.sel=-1;sTurn();if(S.view==='free3'&&!S.free3.length&&S.arm)return addFloor(t,0,0);tray();draw();return}
   if(S.view==='free'){add({t,c:S.color,x:cam.x,y:cam.y,r:0});return}
@@ -916,7 +904,7 @@ function moveTile(){raf=0;if(D?.mode!=='tile'||!D.moved)return;if(is3()){const o
   const [x,y]=toWorld(D.cx,D.cy-D.lift);D.p.x=x+D.dx;D.p.y=y+D.dy;
   const out=overTray(D.cy),[sx,sy]=toScreen(D.p);let g='',r=D.p.r;D.to=null;
   if(S.view==='free'){$('tray').classList.toggle('bin',out&&D.from>=0);if(!out){D.to=snap(D.p,S.free.filter((_,i)=>i!==D.from),1.1);if(D.to){g=outline(D.to,'ghost');r=D.p.r+norm(D.to.r-D.p.r)*.8}}}
-  else{const i=slotFor(D.p,1.5);document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('hot',+el.dataset.s===i));if(i>=0)r=S.slots[i].r}
+  else{const i=slotFor(D.p,1.5);document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('hot',+el.dataset.s===i));if(i>=0)r=slots()[i].r}
   $('gh').innerHTML=g;$('fly').innerHTML=`<g transform="translate(${sx} ${sy}) scale(${cam.k*1.06}) rotate(${r})" class="c-${D.p.c}">${art(D.p.t,D.p.c)}</g>`}
 function endDrag(e){touches.delete(e.pointerId);if(!D)return;if(D.mode==='pinch'){if(!touches.size)D=null;return}if(e.pointerId!==D.id)return;
   if(raf){cancelAnimationFrame(raf);moveTile()}const d=D;D=null;unghost();
@@ -1069,14 +1057,14 @@ const D3=(()=>{let G,ren,scene,camera,world,folk,marks,ghostG,floorM,ready,busy=
   const rimLine=(p,color)=>{const q=[...inset(solid(p.t),.03)];q.push(q[0]);const g=new G.BufferGeometry().setFromPoints(q.map(v=>new G.Vector3(v[0],v[1],0)));const l=new G.Line(g,new G.LineBasicMaterial({color,transparent:true,opacity:.95}));return pose3(l,p.m)};
   const plain={};const flatMat=(c,o)=>plain[c+o]??=new G.MeshBasicMaterial({color:new G.Color(c).multiplyScalar(1.5),transparent:true,opacity:o,side:G.DoubleSide,depthWrite:false});
   const clear=g=>{while(g.children.length)g.remove(g.children[0])};
-  function show(ps,{ghosts=[],now=null,sel=-1,dots=[],pop=-1,friend=0}={}){if(!ren)return;clear(world);clear(marks);clear(ghostG);dirty=true;version++;
+  function show(ps,{ghosts=[],sel=-1,dots=[],pop=-1,friend=0}={}){if(!ren)return;clear(world);clear(marks);clear(ghostG);dirty=true;version++;
     ps.forEach((p,i)=>{const g=mesh(p);g.userData.i=i;world.add(g);if(i===sel){const h=mesh(p,flatMat('#ffffff',.34));world.add(h);h.add(rimLine(p,'#ffffff'));h.userData.me.userData.mid=middle(p)}if(i===pop)bounce=g});
     ghosts.forEach(({p,i,on})=>{const g=mesh(p,flatMat(on?HEX[p.c]:'#ffffff',on?.5:.16));g.userData.s=i;g.add(rimLine(p,on?'#fff4b8':'#ffffff'));ghostG.add(g)});
     seated=friend?seat(ps,friend):null;if(seated)world.add(seated);
-    if(now){const g=mesh(now);world.add(g);g.add(rimLine(now,'#ffffff'));pulse=g.userData.me}else pulse=null;
+
     for(const d of dots){const m=new G.Mesh(dotG??=new G.SphereGeometry(1,18,14),d.open?dotM??=new G.MeshBasicMaterial({color:new G.Color('#ffc814').multiplyScalar(2.2)}):dotN??=new G.MeshBasicMaterial({color:new G.Color('#ffffff').multiplyScalar(1.05)}));m.scale.setScalar(d.open?.17:.1);m.position.set(...d.at);m.userData.rim=d.rim;marks.add(m)}
     ask()}
-  let handles=null,seated=null,dotG,dotM,dotN,pulse=null,bounce=null,bt=0,hov=null;
+  let handles=null,seated=null,dotG,dotM,dotN,bounce=null,bt=0,hov=null;
   function place3(){const {a,e,d}=view;camera.position.set(view.x+d*Math.cos(e)*Math.sin(a),view.y+d*Math.sin(e),view.z+d*Math.cos(e)*Math.cos(a));camera.lookAt(view.x,view.y,view.z)}
   function paint(){sortTiles();if(dirty){dirty=false;ren.shadowMap.needsUpdate=true;castTint()}pass.fade.value=view.d+3;composer.render()}
   /* A device that cannot keep up gets the lighter picture: fewer pixels, no contact shadows, no glow. */
@@ -1090,7 +1078,7 @@ const D3=(()=>{let G,ren,scene,camera,world,folk,marks,ghostG,floorM,ready,busy=
     if(view.ta!==null){const k=norm((view.ta-view.a)/R)*R;if(Math.abs(k)<.01)view.ta=null;else{view.a+=k*.12;more=true}}
     if(spinT){const q=(ts-spinT.t)/2600;if(q>=1){view.a=spinT.to;spinT=0}else{view.a=spinT.a+(spinT.to-spinT.a)*(q<.5?2*q*q:1-((-2*q+2)**2)/2);world.position.y=Math.abs(Math.sin(q*Math.PI*4))*.35*(1-q);more=true}if(!spinT)world.position.y=0}
     if(bounce){bt||=ts;const q=(ts-bt)/260;const s=q>=1?1:1+Math.sin(q*Math.PI)*.1,c=bounce.userData.me.userData.mid;bounce.scale.setScalar(s);bounce.position.set(c[0]*(1-s),c[1]*(1-s),c[2]*(1-s));if(q>=1){bounce=null;bt=0}else more=true}
-    if(pulse){const o=0.72+.26*Math.sin(ts/170);for(const side of [pulse,pulse.userData.far]){side.material=side.userData.own??=side.material.map(m=>m.clone());for(const m of side.material)m.opacity=o}more=true}
+
     const moving=!!motion?.(movedAt?(ts-movedAt)/1000:1/60);movedAt=moving?ts:0;
     const lively=!!life?.(livedAt?(ts-livedAt)/1000:1/60);livedAt=lively?ts:0;if(moving||lively)shade2=!shade2;if(bounce||spinT||world.position.y||(moving||lively)&&shade2||wasMoving&&!moving)dirty=true;wasMoving=moving;place3();paint();speed(ts,more);if(more&&!matchMedia('(prefers-reduced-motion:reduce)').matches||view.ta!==null||moving||lively)ask();else if(spinT){view.a=spinT.to;spinT=0;world.position.y=0}}
   /* The unicorn: a soft toy made of round shapes. She sits in the middle if there is room, or beside the build. */
@@ -1142,7 +1130,7 @@ const D3=(()=>{let G,ren,scene,camera,world,folk,marks,ghostG,floorM,ready,busy=
     tileAt(x,y){const h=ray(x,y).intersectObjects(world.children,true).find(h=>h.object.isMesh&&h.object.parent.userData.i!=null);return h?h.object.parent.userData.i:-1},
     /* The empty shape under a finger, or right beside it: a small finger does not land exactly. */
     ghostAt(x,y,t){const near=24;for(const [dx,dy] of [[0,0],[near,0],[-near,0],[0,near],[0,-near],[17,17],[-17,17],[17,-17],[-17,-17]]){
-      for(const h of ray(x+dx,y+dy).intersectObjects(ghostG.children,true)){const s=h.object.isMesh?h.object.parent.userData.s:null;if(s!=null&&(!t||S.slots[s].t===t))return s}}return-1},
+      for(const h of ray(x+dx,y+dy).intersectObjects(ghostG.children,true)){const s=h.object.isMesh?h.object.parent.userData.s:null;if(s!=null&&(!t||slots()[s].t===t))return s}}return-1},
     /* The closest edge dot to a finger that is not hidden behind a tile. */
     dotAt(x,y,reach){let best=null,m=reach;for(const d of marks.children){const p=d.position.toArray(),[sx,sy]=spot(p),q=Math.hypot(sx-x,sy-y);if(q>=m)continue;const dist=d.position.distanceTo(camera.position),r=new G.Raycaster(camera.position,d.position.clone().sub(camera.position).normalize());if(r.intersectObjects(world.children,true).some(h=>h.object.isMesh&&h.distance<dist-.3))continue;m=q;best=d.userData.rim}return best},
     floorAt(x,y,high=0){const o=ray(x,y).ray,k=(high-o.origin.y)/o.direction.y;return k>0&&k<60?[o.origin.x+o.direction.x*k,o.origin.z+o.direction.z*k]:null},
@@ -1154,9 +1142,8 @@ const D3=(()=>{let G,ren,scene,camera,world,folk,marks,ghostG,floorM,ready,busy=
 /* What stands on the 3D floor right now, on any screen. */
 function built(){
   if(S.view==='free3')return{ps:S.free3,friend:S.friend?1:0};
-  const b=find(S.id),done=S.view==='guide3'?S.fill.every(Boolean):S.step>=b.ps.length;
-  const ps=S.view==='guide3'?S.slots.filter((_,i)=>S.fill[i]):b.ps.slice(0,S.step+1),left=Physics.left?.tiles;
-  return{ps:left?ps.map((p,i)=>({...p,m:left[i]})):Dreidel.moved(ps),friend:done?b.friend||0:0}}
+  const b=find(S.id),ps=b.ps.slice(0,S.step),left=Physics.left?.tiles;
+  return{ps:left?ps.map((p,i)=>({...p,m:left[i]})):Dreidel.moved(ps),friend:nextSlot()<0?b.friend||0:0}}
 
 /* ---------- 3D: physics. It runs on a copy. Turning it off keeps what came of it: in the builder as the new build,
    on the other screens only until you go on to another step or screen. ---------- */
@@ -1273,10 +1260,9 @@ const Dreidel=(()=>{
   const {SIDES,STANDING,mover,spin}=window.magnetDreidel,LOOK={y:-2.4,e:.42};   // LOOK: the eye goes along with it, and a little higher around, to see which side is on top
   let pose=null,run=null,time=0,ticks=0,seen=0,beside=[0,0],fallen=null;
   /* Only a whole dreidel on a screen that follows a ready build. In the builder it is just tiles. */
-  const ready=()=>is3()&&!isFree()&&!!find(S.id)?.spins&&(S.view==='guide3'?S.fill.every(Boolean):S.step>=find(S.id).ps.length);
+  const ready=()=>is3()&&!isFree()&&!!find(S.id)?.spins&&nextSlot()<0;
   const moved=ps=>{if(!pose||!ready())return ps;const{tile}=mover(pose);return ps.map(p=>moved3(p,tile(p.m)))};
-  const whole=()=>S.view==='guide3'?S.slots:find(S.id).ps;
-  const show=()=>{if(pose)D3.place(moved(whole()).map(p=>p.m))};
+  const show=()=>{if(pose)D3.place(moved(slots()).map(p=>p.m))};
   /* Moves the eye by how much changed, so whoever looks around meanwhile keeps their own view. */
   const follow=down=>{const V=D3.view,k=down-seen;if(!seen&&run)beside=run.to;seen=down;V.x+=beside[0]*k;V.z+=beside[1]*k;V.y+=LOOK.y*k;V.e=Math.max(.04,Math.min(1.5,V.e+LOOK.e*k))};
   function step(seconds){
@@ -1431,11 +1417,10 @@ function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button
     const dots=S.mode==='add'&&S.arm?rims(ps).map(r=>({rim:r,at:mid(r.a,r.b),open:along(r,ps).length<2})).filter(d=>d.open||options(S.arm,d.rim,ps).length):[];
     D3.show(ps,{sel:S.sel,dots,pop:popI,friend:S.friend?1:0});D3.sit(Physics.left?.friend);
     tip=S.mode==='remove'?(ps.length?'Tap a tile to take it away.':'The floor is empty.'):!ps.length?'Tap a tile below to start.':S.arm?(dots.some(d=>d.open)?'Tap a yellow dot to add it there.':dots.length?'Tap a white dot to add it there.':'No room on this build. Tap the floor to start a new part.'):ps[S.sel]?'Fold it, turn it, or pick a new color.':'Pick a tile, or tap one here to change it.'}
-  else if(v==='guide3'){const i=nextSlot(),p=S.slots[i],placed=S.slots.filter((_,k)=>S.fill[k]);
-    D3.show(placed,{ghosts:p?[{p,i,on:true}]:[],pop:popI>=0?placed.indexOf(S.slots[popI]):-1,friend:p?0:find(S.id).friend||0});if(p)D3.turnTo(p);tip=guideTip()}
-  else if(v==='steps3'){const ps=find(S.id).ps,n=S.step;D3.show(ps.slice(0,n),{now:ps[n],friend:ps[n]?0:find(S.id).friend||0});if(ps[n])D3.turnTo(ps[n]);else D3.face(find(S.id).a);if(!n)tip='Drag to look around it.'}
-  if(Dreidel.ready){if(!Physics.on&&!Physics.left)Dreidel.show();tip=Physics.on||Physics.left?tip:Dreidel.hint}else if(v==='steps3'&&!S.step)tip=find(S.id).note||tip;
-  if(!tip&&!isFree()&&!Physics.on&&!Toys.on&&find(S.id)?.race&&(v==='guide3'?nextSlot()<0:S.step>=find(S.id).ps.length))tip='Tap Toys, and the cars race down.';
+  else if(v==='guide3'){const b=find(S.id),i=S.step,p=b.ps[i];
+    D3.show(b.ps.slice(0,i),{ghosts:p?[{p,i,on:true}]:[],pop:popI,friend:p?0:b.friend||0});p?D3.turnTo(p):D3.face(b.a);tip=guideTip()}
+  if(Dreidel.ready){if(!Physics.on&&!Physics.left)Dreidel.show();tip=Physics.on||Physics.left?tip:Dreidel.hint}
+  if(!tip&&!isFree()&&!Physics.on&&!Toys.on&&find(S.id)?.race&&nextSlot()<0)tip='Tap Toys, and the cars race down.';
   popI=-1;$('tip').textContent=tip}
 function put3(p,how){mark();S.free3.push({t:p.t,c:p.c,m:p.m});S.sel=popI=S.free3.length-1;S.last=how;how?sClick():sPlop();changed()}
 function addFloor(t,x,z){const c=S.color,q=solid(t),cx=(Math.min(...q.map(v=>v[0]))+wide(q))/2,cy=high(q)/2,p={t,c,m:[[x-cx,0,z-cy],[1,0,0],[0,0,1]]};if(S.free3.some(o=>overlap3(p,o)))return sPlop();S.arm=t;put3(p,null)}
@@ -1455,7 +1440,7 @@ function swing(how){const p=S.free3[S.sel];if(!p)return;const rest=S.free3.filte
   if(list.length<2&&how==='turn')list=o;if(list.length<2)return sPlop();
   const nx=list[(list.indexOf(cur)+1)%list.length];mark();p.m=nx.p.m;S.last={rim,i:S.sel};popI=S.sel;how==='fold'?sClick():sTurn();changed()}
 let hv=null;
-function hover3(t,c,x,y){if(!D3.on)return false;if(S.view==='guide3'){const i=D3.ghostAt(x,y,t);D3.ghost(i>=0?{...S.slots[i],c}:null);return i>=0}
+function hover3(t,c,x,y){if(!D3.on)return false;if(S.view==='guide3'){const i=D3.ghostAt(x,y,t);D3.ghost(i>=0?{...slots()[i],c}:null);return i>=0}
   if(S.arm!==t||S.mode!=='add'){S.arm=t;S.mode='add';S.sel=-1;tray();draw3()}
   const r=D3.dotAt(x,y,46);if(r!==hv?.rim)hv=r?{rim:r,o:options(t,r,S.free3)[0]}:null;D3.ghost(hv?.o?{...hv.o.p,c}:null);return!!hv?.o}
 function drop3(t,c,x,y){hv=null;if(S.view==='guide3'){const i=D3.ghostAt(x,y,t);return i>=0?placeNext():sPlop()}
@@ -1496,17 +1481,15 @@ $('homeSound').onclick=$('snd').onclick=()=>{S.mute=!S.mute;keep('mute',S.mute);
 $('back').onclick=()=>go('home');$('goFree').onclick=()=>go('free');$('go3').onclick=()=>go('free3');
 $('mode').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='physics')return Physics.toggle();Physics.stop();if(m==='friend'){Physics.leave();mark();befriend(!S.friend);sPlop();draw();if(S.friend)D3.fit();return}S.mode=m;S.sel=-1;sTurn();tray();draw()};
 $('letgo').onclick=Physics.toggle;$('toys').onclick=Toys.toggle;$('moretoys').onclick=Toys.more;$('fewertoys').onclick=Toys.fewer;$('axes').onclick=Physics.turnAxes;
-/* Going on with a guided build puts the tiles back in their places first. */
-$('tray').addEventListener('pointerdown',()=>{if(Physics.left&&!isFree()&&!Physics.on){Physics.leave();draw3()}},true);
 $('clear').onclick=clearAll;$('fit').onclick=fit;$('save').onclick=()=>saveDlg();
 
 let lastW=0;const ro=new ResizeObserver(()=>{const w=$('board').clientWidth;if(!w||S.view==='home')return;if(is3()){D3.size();return}if(S.view!=='free'||Math.abs(w-lastW)>60)fit();else place();lastW=w});ro.observe($('board'));
 const boot=d=>{sndIcon();home();
-  if(d?.view&&d.view!=='home'&&(d.view.startsWith('free')||find(d.id))){go(d.view,d.id);if(d.view.startsWith('guide')&&d.fill?.length===S.fill.length){S.fill=d.fill;S.slots=d.slots}S.step=d.step|0;S.hist=d.hist||[];tray();draw()}
+  if(d?.view&&d.view!=='home'&&(d.view.startsWith('free')||find(d.id))){go(d.view,d.id);if(!isFree())S.step=Math.max(0,Math.min(slots().length,d.step|0));S.hist=d.hist||[];tray();draw()}
   if(d?.nm!=null)saveDlg(d.nm)};
 window.MTB={S,D3,Physics,Toys,BUILDS3,overlap3,edges3,at3,v3,options,go,BUILDS,T,KEYS,tally,overlap,snap,toScreen,cam};
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({view:S.view,id:S.id,fill:S.fill,slots:S.slots,step:S.step,hist:S.hist,nm:$('dlg').open&&$('nm')?$('nm').value:null}));
+hot?.snapshot?.(()=>({view:S.view,id:S.id,step:S.step,hist:S.hist,nm:$('dlg').open&&$('nm')?$('nm').value:null}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>
