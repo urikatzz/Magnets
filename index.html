@@ -74,8 +74,6 @@ svg{display:block}[hidden]{display:none!important}
 .utilities button{height:50px;background:linear-gradient(white,#edf8ff);box-shadow:0 4px 0 #94cef5,0 7px 10px #06499647,inset 0 0 0 2px #fff;color:var(--night);border-radius:22px}
 .utilities .ic{width:50px;border-radius:50%}
 .utilities .ic svg{width:26px;height:26px}
-#goBox{display:flex;align-items:center;gap:8px;padding:0 19px 0 12px;font-size:18px;font-weight:600}
-#goBox img{width:31px;height:31px;rotate:-5deg}
 .brand{position:absolute;left:28.5%;top:47%;translate:-50% -50%;width:min(37%,700px)}
 .brand img{display:block;width:100%;height:auto;rotate:-3deg}
 .go{margin:6.2% auto 0;display:flex;justify-content:center;gap:4%;width:95%}
@@ -89,7 +87,7 @@ svg{display:block}[hidden]{display:none!important}
 .go .glyph{width:1.28em;height:1.28em;filter:drop-shadow(0 2px 0 var(--edge));stroke-width:2.1}
 #goFree{--face:#ae72ff;--base:#8240ec;--edge:#6523cb;--shade:#45179c}
 @media (hover:hover){
-  .go button:hover,#goBox:hover{translate:0 -3px;filter:brightness(1.06)}
+  .go button:hover{translate:0 -3px;filter:brightness(1.06)}
 }
 .go button:active{translate:0 4px;box-shadow:inset 0 3px 0 var(--edge),0 2px 0 var(--shade)}
 .shelf{padding:clamp(16px,1.65vw,30px) max(5vw,env(safe-area-inset-left)) max(50px,env(safe-area-inset-bottom));max-width:calc(clamp(1300px,80vw,1720px) + 10vw);margin:auto}
@@ -135,11 +133,10 @@ svg{display:block}[hidden]{display:none!important}
 }
 @media(max-width:1240px){
   .utilities{gap:10px}
-  .utilities button{height:44px}.utilities .ic{width:44px}#goBox{font-size:16px;padding:0 14px 0 9px;gap:5px}
+  .utilities button{height:44px}.utilities .ic{width:44px}
 }
 @media(max-width:1060px){
-  .utilities{right:max(2%,env(safe-area-inset-right))}.utilities #goBox{padding:0;width:44px;justify-content:center}
-  #goBox span{display:none}
+  .utilities{right:max(2%,env(safe-area-inset-right))}
 }
 @media(max-width:879px){
   .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -152,16 +149,14 @@ svg{display:block}[hidden]{display:none!important}
 }
 @media(min-width:540px) and (max-width:659px){
   .go button{padding-inline:4px;gap:4px;border-width:2px}
-  .utilities{gap:6px;top:3%}.utilities button{height:40px;min-height:40px}.utilities .ic,.utilities #goBox{width:40px}
+  .utilities{gap:6px;top:3%}.utilities button{height:40px;min-height:40px}.utilities .ic{width:40px}
   .gallery-head h2{font-size:25px}.filters button{padding-inline:8px}
   .card-body .glyph{display:none}.card{padding:6px}
 }
 @media(max-width:539px){
   .hero{height:calc(clamp(400px,118vw,550px) + env(safe-area-inset-top));background-image:url(ui/castle-mobile.webp);background-size:100% 100%;background-position:center}
   .hero::after{height:3%}
-  .utilities{top:max(12px,env(safe-area-inset-top));left:4%;right:4%;justify-content:space-between}
-  .utilities #goBox{padding:0 14px 0 9px;width:auto}
-  #goBox span{display:inline}
+  .utilities{top:max(12px,env(safe-area-inset-top));right:4%}
   .brand{inset:0;width:100%;translate:none}
   .brand h1{position:absolute;inset:max(14%,calc(58px + env(safe-area-inset-top))) 0 57%;margin:auto;width:clamp(212px,74vw,346px)}
   .brand img{height:100%;object-fit:contain}
@@ -194,7 +189,6 @@ svg{display:block}[hidden]{display:none!important}
       </div>
     </div>
     <div class="utilities">
-      <button id="goBox" aria-label="My magnets" title="My magnets"><img src="ui/magnet.svg" alt=""><span>My magnets</span></button>
       <button class="ic" id="homeSound" aria-label="Sound"></button>
     </div>
   </section>
@@ -278,18 +272,13 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 #palette i{width:31px;height:31px;border-radius:50%;background:linear-gradient(#ffffff2e,transparent 62%),var(--c);box-shadow:inset 0 -3px 0 #0002,inset 0 2px 0 #ffffff26;display:grid;place-items:center}
 #palette [aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:2px}
 #palette [aria-pressed=true] i::after{content:"";width:12px;height:6px;border:solid white;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg);filter:drop-shadow(0 1px 2px #23334f77)}
-#tray{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:9px;touch-action:none;position:relative}
+#tray{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:9px;touch-action:none;position:relative}
 [data-view^=guide] #tray{display:flex;flex-wrap:wrap;justify-content:center}
 [data-view^=guide] .chip{flex:0 1 clamp(66px,12vw,98px)}
 .chip{position:relative;height:clamp(63px,8.2vh,80px);border-radius:17px;background:var(--table);border:1px solid var(--line);box-shadow:var(--lift);display:grid;place-items:center;touch-action:none;cursor:grab}
 .chip svg{width:80%;height:84%;position:absolute;pointer-events:none;translate:-3% 3%}
-.chip u{position:absolute;right:3px;top:3px;min-width:21px;padding:0 4px;border-radius:11px;background:var(--pale);color:var(--ink);font-size:14px;font-weight:600;line-height:21px;text-decoration:none}
 .chip.on{box-shadow:0 3px 0 var(--blue),inset 0 0 0 3px var(--blue);background:var(--pale);border-color:var(--blue)}
-.chip.on u{background:#1564d7;color:white}
-.chip.over u{background:#c4141f;color:white}
 .chip:disabled{opacity:.4}
-.sum{background:linear-gradient(#ffe886,#ffcc27);border-color:#ffc030;box-shadow:0 4px 0 #e89b0c;color:var(--night);line-height:1.1;font-size:14px;touch-action:manipulation;cursor:pointer}
-.sum b{display:block;font-size:clamp(21px,2vw,28px);font-weight:650}
 #tray.bin::after{content:"Drop here to put it back";position:absolute;inset:0;border-radius:16px;background:#c4141fee;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:600}
 @media(hover:hover){
   :is(.chip,#palette button,#edit button):enabled:hover{translate:0 -3px}
@@ -313,8 +302,6 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
 @media(max-width:799px){
   #mode .glyph{display:none}
   #tray{gap:7px}.chip{border-radius:14px}
-  .chip u{min-width:18px;line-height:18px;font-size:12px;top:2px;right:2px}
-  .sum b{font-size:20px}.sum{font-size:12px}
   #palette button{width:36px}#palette i{width:26px;height:26px}
 }
 @media(max-width:659px){
@@ -329,7 +316,9 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
   #mode button{flex:1;padding:0 5px;font-size:15px;gap:4px}
   #tools{width:100%;justify-content:space-between;max-width:460px}
   #palette{flex:1}#palette button{flex:1;width:auto}
-  #tray{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px}
+  /* Five shapes, and four in the middle below them. */
+  #tray{grid-template-columns:repeat(10,minmax(0,1fr));gap:8px 6px}
+  .chip{grid-column:span 2}.chip:nth-child(6){grid-column:2/span 2}
   .chip{height:clamp(52px,7.6vh,66px)}
   [data-view^=guide] .chip{flex-basis:calc(20% - 5px)}
   #tip{top:9px}#tip:not(:empty){font-size:14px;padding:6px 11px}
@@ -343,7 +332,7 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
   #tools,#edit{gap:2px}
   #palette i{width:22px;height:22px}
   #edit button{width:36px}.top{gap:2px}
-  #mode .glyph{display:none}.sum b{font-size:17px}
+  #mode .glyph{display:none}
 }
 @media(max-height:500px) and (orientation:landscape){
   .top{padding:2px 0 6px}
@@ -353,8 +342,9 @@ body[data-view=home] #play,body:not([data-view=home]) #home{display:none}
   #mode .glyph{display:none}#mode button{padding:0 7px;font-size:14px}
   #tools,#edit{gap:4px}#tools{width:auto}
   #palette i{width:22px;height:22px}#palette button{width:32px}#edit button{width:35px}
-  #tray{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
-  .chip{height:48px;border-radius:11px}.sum b{font-size:16px}
+  #tray{grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+  .chip:nth-child(n){grid-column:auto}
+  .chip{height:48px;border-radius:11px}
   [data-view^=guide] .chip{flex-basis:9%}
   #steps{grid-template-columns:56px minmax(0,1fr) auto}
   .step-tile{grid-row:auto}
@@ -434,8 +424,7 @@ dialog.detail{width:840px}
 .parts-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .parts-heading h3{font-size:21px}
 .parts-heading .amount{margin:0;font-weight:600}
-.availability{margin-top:10px;font-size:15px;color:light-dark(#067550,#81efc1)}
-.availability.low,.parts .low,.row .danger{color:var(--danger)}
+.row .danger{color:var(--danger)}
 .parts{list-style:none;margin:10px 0 0;padding:0}
 .parts li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .parts svg{width:44px;height:44px;pointer-events:none}
@@ -448,11 +437,6 @@ dialog.detail{width:840px}
 .row .glyph{width:20px;height:20px}
 .row .danger{background:light-dark(#ffedf1,#462b4a);box-shadow:0 3px 0 light-dark(#ffd1dc,#57294e)}
 .row .delete{background:#c42546;box-shadow:0 3px 0 #971433}
-.num{display:flex;align-items:center;gap:4px}
-.num button{width:44px;border-radius:14px;background:var(--pale);color:var(--blue);font-size:25px;font-weight:600}
-.num button:hover{box-shadow:inset 0 0 0 2px var(--blue)}
-.tick{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:16px;padding:12px;border-radius:16px;background:var(--pale);cursor:pointer;line-height:1.25}
-.tick input{width:22px;height:22px;accent-color:#1564d7;margin:0;flex:none;cursor:pointer}
 #nm{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--sky);color:inherit;margin:16px 0 4px;user-select:text;-webkit-user-select:text}
 @media(max-width:759px){
   dialog.detail{width:490px}
@@ -465,11 +449,10 @@ dialog.detail{width:840px}
   dialog h2{font-size:24px}
   .parts li{gap:8px;grid-template-columns:38px minmax(0,1fr) auto;padding:4px 0}
   .parts svg{width:38px;height:38px}
-  .parts b,.tick{font-size:15px}.parts em{font-size:14px}
+  .parts b{font-size:15px}.parts em{font-size:14px}
   .parts-heading h3{font-size:19px}
   .row>*{font-size:16px;padding:10px 8px;gap:6px}
   .row{margin-top:12px}
-  .num{gap:0}
 }
 @media(max-width:365px){
   .row .glyph{display:none}
@@ -509,8 +492,6 @@ const T={
   ell:{one:'L shape',many:'L shapes',poly:[[1,0],[2,0],[2,2],[0,2],[0,1],[1,1]],o:[1.2,1.2],hit:[box(1,0,1,2),box(0,1,2,1)],turn:90}
 };
 const KEYS=Object.keys(T);
-/* What can be seen across the photos, counted by shape and colour. */
-const PHOTO={sq:'yellow yellow yellow yellow yellow blue blue blue blue blue green green green green red red red red',panes:'red red red blue blue blue',slots:'yellow yellow yellow green green green',half:'yellow yellow purple purple red orange',castle:'purple purple purple blue orange orange orange',equi:'blue blue blue blue blue blue green green green green green green orange orange orange orange yellow yellow yellow yellow red red purple purple',right:'red red red red blue blue blue yellow yellow orange green',tall:'yellow',ell:'purple purple yellow'};
 
 const inset=(p,d)=>p.map((v,i)=>{const n=p.length,a=p[(i+n-1)%n],b=p[(i+1)%n],
   u=(s,e)=>{const x=e[0]-s[0],y=e[1]-s[1],l=Math.hypot(x,y);return[-y/l,x/l]},m=u(a,v),q=u(v,b),k=d/(1+m[0]*q[0]+m[1]*q[1]);
@@ -624,7 +605,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('mtb.'+k))??d}catc
 const keep=(k,v)=>{try{localStorage.setItem('mtb.'+k,JSON.stringify(v))}catch{}};
 const ok=ps=>Array.isArray(ps)?ps.filter(p=>T[p?.t]&&COLORS.includes(p.c)&&[p.x,p.y,p.r].every(Number.isFinite)):[];
 const vec=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite),ok3=ps=>Array.isArray(ps)?ps.filter(p=>T[p?.t]&&COLORS.includes(p.c)&&p.m?.length===3&&p.m.every(vec)):[];
-const S={view:'home',id:null,free:ok(load('free',[])),free3:ok3(load('free3',[])),friend:load('friend',false),arm:null,mode:'add',mine:load('mine',[]).filter?.(m=>m&&m.id&&(m.d3?ok3(m.ps):ok(m.ps)).length)||[],box:{...Object.fromEntries(KEYS.map(k=>[k,PHOTO[k].split(' ').length])),...load('box',{})},limit:load('real',true),mute:load('mute',false),local:load('local',false)===true,color:'blue',sel:-1,hist:[],fill:[],step:0};
+const S={view:'home',id:null,free:ok(load('free',[])),free3:ok3(load('free3',[])),friend:load('friend',false),arm:null,mode:'add',mine:load('mine',[]).filter?.(m=>m&&m.id&&(m.d3?ok3(m.ps):ok(m.ps)).length)||[],mute:load('mute',false),local:load('local',false)===true,color:'blue',sel:-1,hist:[],fill:[],step:0};
 const cam={x:0,y:0,k:32};
 const is3=()=>/3$/.test(S.view),isFree=()=>S.view.startsWith('free'),table=()=>S.view==='free3'?S.free3:S.free;
 const find=id=>BUILDS.find(b=>b.id===id)||BUILDS3.find(b=>b.id===id)||S.mine.find(b=>b.id===id);
@@ -643,10 +624,9 @@ const icon=(t,c)=>{const p={t,c,x:0,y:0,r:0},b=bounds([p]),s=t==='tall'?3.3:2.5;
 const colorText=cs=>COLORS.filter(c=>cs.includes(c)).map(c=>{const n=cs.filter(x=>x===c).length;return (n>1?n+' ':'')+c}).join(', ');
 function parts(byShape){
   const rows=KEYS.filter(k=>byShape[k]).map(k=>{
-    const colors=byShape[k],n=colors.length,lack=n-S.box[k];
+    const colors=byShape[k],n=colors.length;
     return `<li>${icon(k,colors[0])}
-      <div><b>${n>1?T[k].many:T[k].one}</b><em>${colorText(colors)}</em>
-      ${lack>0?`<em class="low">${lack} more needed</em>`:''}</div>
+      <div><b>${n>1?T[k].many:T[k].one}</b><em>${colorText(colors)}</em></div>
       <strong>${n}</strong></li>`;
   });
   return `<ul class="parts">${rows.join('')}</ul>`;
@@ -697,12 +677,8 @@ function show(title,html,variant=''){
   else dialog.showModal();
 }
 function partsList(ps){
-  const byShape=tally(ps);
-  const missing=Object.entries(byShape).reduce((sum,[k,colors])=>sum+Math.max(0,colors.length-S.box[k]),0);
   return `<div class="parts-heading"><h3>Tiles needed</h3>${magnets(ps.length)}</div>
-    ${missing?`<p class="availability low">You need ${missing} more ${missing===1?'tile':'tiles'} for this build.</p>`
-      :'<p class="availability">You have all the shapes you need.</p>'}
-    ${parts(byShape)}`;
+    ${parts(tally(ps))}`;
 }
 function detail(id){
   const b=find(id);if(!b)return;
@@ -719,34 +695,6 @@ function detail(id){
     </div>
   </div><div>${partsList(b.ps)}</div>`,'detail');
 }
-const lim=()=>`<label class="tick"><input type="checkbox" id="lim" ${S.limit?'checked':''}>Only use my magnets in free builds</label>`;
-const boxCount=()=>count(KEYS.reduce((sum,k)=>sum+S.box[k],0));
-function boxDlg(){
-  show('My magnets',`<p><b id="boxCount" aria-live="polite">${boxCount()}</b> in your box. Adjust the numbers to match your set.</p>
-    <ul class="parts">${KEYS.map(k=>`<li>${icon(k,PHOTO[k].split(' ')[0])}<b>${T[k].many}</b>
-      <div class="num">
-        <button data-a="less" data-k="${k}" aria-label="One less ${T[k].one}" ${S.box[k]?'':'disabled'}>−</button>
-        <strong>${S.box[k]}</strong>
-        <button data-a="more" data-k="${k}" aria-label="One more ${T[k].one}" ${S.box[k]===99?'disabled':''}>+</button>
-      </div></li>`).join('')}
-    </ul>${lim()}`);
-}
-function adjustBox(button,k,delta){
-  const n=S.box[k]=Math.max(0,Math.min(99,S.box[k]+delta));
-  keep('box',S.box);
-  const row=button.closest('.num');
-  row.querySelector('strong').textContent=n;
-  row.querySelector('[data-a=less]').disabled=n===0;
-  row.querySelector('[data-a=more]').disabled=n===99;
-  $('boxCount').textContent=boxCount();
-}
-function countDlg(){
-  const ps=table();
-  if(!ps.length)return show('Nothing built yet',`<p>Tap a tile to start. This list will count the magnets you use.</p>${lim()}`);
-  show('Magnets in this build',`${magnets(ps.length)}${parts(tally(ps))}
-    <div class="row"><button class="big" data-a="saveDlg">${glyph('bookmark')}Save build</button>
-    <button class="alt danger" data-a="clear">${glyph('bin')}Clear all</button></div>${lim()}`);
-}
 function saveDlg(v){
   show('Name your build',`<p>Find it under Saved on this device, along with its building steps.</p>
     <form><input id="nm" maxlength="30" autocomplete="off" aria-label="Build name">
@@ -758,7 +706,7 @@ function saveDlg(v){
 }
 function winDlg(b){
   show('Build complete!',`<div class="pic">${shot(b)}</div>
-    <p>You made ${esc(b.name)} with ${count(b.ps.length)}.</p>
+    <p>You made ${esc(b.name)}.</p>
     <div class="row"><button class="big" data-a="steps" data-id="${esc(b.id)}">${glyph('book')}Build it for real</button>
       <button class="alt" data-a="guide" data-id="${esc(b.id)}">${glyph('start')}Play again</button></div>
     <div class="row"><button class="alt" data-a="edit" data-id="${esc(b.id)}">${glyph('plus')}Add or remove tiles</button></div>`);
@@ -780,9 +728,6 @@ dialog.addEventListener('click',e=>{
   if(act==='close')dialog.close();
   if(act==='guide'||act==='steps'){dialog.close();go(act+(find(id).d3?'3':''),id)}
   if(act==='edit'){dialog.close();editBuild(id)}
-  if(act==='less'||act==='more')adjustBox(a,k,act==='more'?1:-1);
-  if(act==='saveDlg')saveDlg();
-  if(act==='clear'){dialog.close();clearAll()}
   if(act==='del')show('Delete this build?',`<p>“${esc(find(id).name)}” will be removed from this device. You can’t undo this.</p>
     <div class="row"><button class="alt" data-a="cancelDelete" data-id="${esc(id)}">Cancel</button>
     <button class="big delete" data-a="confirmDelete" data-id="${esc(id)}">Delete build</button></div>`);
@@ -792,7 +737,6 @@ dialog.addEventListener('click',e=>{
     if(S.view==='home')filters.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   }
 });
-dialog.addEventListener('change',e=>{if(e.target.id==='lim'){S.limit=e.target.checked;keep('real',S.limit);if(isFree())tray()}});
 /* Steps for a saved build: start at the bottom, then always add a touching tile. */
 /* Building order, from the ground up: always the lowest tile that stands on the ground or joins what is already built. */
 function groundUp(tiles,stands,joining){const left=[...tiles],out=[];while(left.length){const joins=joining(out),i=left.findIndex(p=>stands(p)||joins(p));out.push(left.splice(Math.max(i,0),1)[0])}return out}
@@ -843,7 +787,7 @@ const toWorld=(px,py)=>{const r=$('board').getBoundingClientRect();return[(px-r.
 const toScreen=p=>{const r=$('board').getBoundingClientRect();return[(p.x-cam.x)*cam.k+r.left+r.width/2,(p.y-cam.y)*cam.k+r.top+r.height/2]};
 
 let popI=-1;
-const guideTip=()=>{const i=nextSlot(),p=S.slots[i];return p?`Step ${i+1} of ${S.slots.length}: ${p.c} ${T[p.t].one.replace(/^[A-Z](?=[a-z])/,a=>a.toLowerCase())}. ${i?'':'Tap it below, or drag it onto its shape.'}`:''};
+const guideTip=()=>{const i=nextSlot(),p=S.slots[i];return p?`Next: ${p.c} ${T[p.t].one.replace(/^[A-Z](?=[a-z])/,a=>a.toLowerCase())}. ${i?'':'Tap it below, or drag it onto its shape.'}`:''};
 function draw(){if(is3())return draw3();let s='';const v=S.view;
   if(v==='free'){s=S.free.map(shade).join('')+S.free.map((p,i)=>tile(p,i===popI?'pop':'',`data-i="${i}"`)).join('');const q=S.free[S.sel];if(q)s+=outline(q,'sel')}
   if(v==='guide'){const on=S.slots.filter((_,i)=>S.fill[i]);s=S.slots.map((p,i)=>S.fill[i]?'':outline(p,i===nextSlot()?'slot next':'slot later',`data-s="${i}"`)).join('')+on.map(shade).join('')+S.slots.map((p,i)=>S.fill[i]?tile(p,i===popI?'pop':''):'').join('')}
@@ -858,12 +802,6 @@ function topBar(){const n=table().length;$('save').disabled=!n||(is3()&&!D3.on)|
 
 /* ---------- Tray ---------- */
 const left=()=>{const o={};S.slots.forEach((p,i)=>{if(!S.fill[i])(o[p.t]??=[]).push(p.c)});return o};
-/* Colours of one shape that are still in the box. Tiles added beyond the photo can be any colour. */
-/* A build that needs more tiles than there are in the box, such as the castle, is not held to the box. */
-const limited=()=>{const used=tally(table());return S.limit&&!KEYS.some(k=>(used[k]?.length||0)>S.box[k])};
-const inBox=(k,skip)=>{const used=table().filter(p=>p.t===k&&p!==skip).map(p=>p.c),have=PHOTO[k].split(' '),n=S.box[k]-used.length;if(!limited())return COLORS;if(n<=0)return[];
-  let extra=S.box[k]-have.length;for(const c of used){const i=have.indexOf(c);i<0?extra--:have.splice(i,1)}return extra>0?COLORS:have};
-const pick=k=>{if(!limited())return S.color;const a=inBox(k);return a.includes(S.color)?S.color:a[0]};
 $('palette').innerHTML=COLORS.map(c=>`<button data-c="${c}" class="c-${c}" aria-label="${c}" title="${c}"><i></i></button>`).join('');
 function tray(){
   if(S.view.startsWith('steps'))return drawStep();
@@ -873,24 +811,19 @@ function tray(){
     for(const button of $('palette').children)button.setAttribute('aria-pressed',button.dataset.c===S.color);
     for(const button of $('edit').children)button.disabled=!ps[S.sel];
   }
-  const held=free&&limited();
+  /* No numbers here: how many magnets a build uses is on its card and its page. */
   const chip=k=>{
-    const color=free?pick(k):remaining[k]?.[0],n=used[k]?.length||0;
-    const total=free?(held?Math.max(0,S.box[k]-n):n):(remaining[k]?.length||0);
-    const label=`${T[k].one}, ${total} ${free&&!held?'used':'left'}`;
-    const selected=free?is3()&&S.arm===k&&!!color&&S.mode==='add':k===next;
-    const over=free&&!held&&n>S.box[k];
-    return `<button class="chip${selected?' on':''}${over?' over':''}" data-t="${k}" aria-label="${label}" title="${label}"
-      ${is3()&&free?`aria-pressed="${selected}"`:''} ${color&&(free||k===next)?'':'disabled'}>
-      ${icon(k,color||used[k]?.[0]||PHOTO[k].split(' ')[0])}${total?`<u>${total}</u>`:''}</button>`;
+    const color=free?S.color:remaining[k]?.[0],label=T[k].one;
+    const selected=free?is3()&&S.arm===k&&S.mode==='add':k===next;
+    return `<button class="chip${selected?' on':''}" data-t="${k}" aria-label="${label}" title="${label}"
+      ${is3()&&free?`aria-pressed="${selected}"`:''} ${free||k===next?'':'disabled'}>
+      ${icon(k,color||used[k][0])}</button>`;
   };
-  const total=free?ps.length:`${S.fill.filter(Boolean).length}/${ps.length}`;
   /* The last tile is placed: from here the build can be changed. */
   if(!free&&!next){
     $('tray').innerHTML=`<button class="big" data-end="edit">${glyph('plus')}Add or remove tiles</button><button class="alt" data-end="home">More builds</button>`;
     return}
-  $('tray').innerHTML=KEYS.filter(k=>free||used[k]).map(chip).join('')+
-    `<button class="chip sum" id="sum" title="View magnets"><span><b>${total}</b>${free?(total===1?'Magnet':'Magnets'):'Placed'}</span></button>`;
+  $('tray').innerHTML=KEYS.filter(k=>free||used[k]).map(chip).join('');
   if(focused){
     const target=$('tray').querySelector(`[data-t="${focused}"]:enabled`)||$('tray').querySelector('button:enabled');
     target.focus({preventScroll:true});
@@ -901,7 +834,7 @@ function drawStep(){
   const piece=p?`<svg viewBox="${p.t==='tall'?'-1.8 -1.8 3.6 3.6':'-1.5 -1.5 3 3'}" aria-hidden="true">${tile(cent({t:p.t,c:p.c,r:p.r||0}))}</svg>`:shot(b);
   const title=p?p.c[0].toUpperCase()+p.c.slice(1)+' '+T[p.t].one.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase()):'Build complete!';
   $('steps').innerHTML=`<div class="step-tile">${piece}</div>
-    <div role="status"><h2>${title}</h2><p>${p?`Step ${n+1} of ${total}`:`You used ${count(total)}.`}</p>
+    <div role="status"><h2>${title}</h2><p>${p?`Step ${n+1} of ${total}`:`You made ${esc(b.name)}.`}</p>
       <progress aria-label="Build progress" value="${Math.min(n+1,total)}" max="${total}"></progress>
     </div>
     <nav>${p?'':`<button class="big edit" data-n="edit">${glyph('plus')}Add or remove tiles</button>`}
@@ -937,7 +870,7 @@ function undo(){
 $('stepback').onclick=()=>undoing()?undo():Physics.back();
 $('tools').addEventListener('click',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;
   if(c==='turn')return is3()?swing('turn'):turn();if(c==='fold')return swing('fold');if(c==='bin')return drop1();
-  S.color=c;const p=table()[S.sel];if(p&&p.c!==c&&(!limited()||inBox(p.t,p).includes(c))){mark();p.c=c}sTurn();changed()});
+  S.color=c;const p=table()[S.sel];if(p&&p.c!==c){mark();p.c=c}sTurn();changed()});
 /* Empties the floor in one go. Step back brings everything back, so there is no need to ask first. */
 function clearAll(){if(!isFree()||!table().length||Physics.on)return;Physics.leave();mark();table().length=0;S.sel=-1;S.arm=null;S.mode='add';if(is3())befriend(false);sPlop();changed();$('tip').textContent='All cleared. Tap Step back to bring everything back.'}
 function drop1(){const ps=table();if(!ps[S.sel])return;mark();ps.splice(S.sel,1);S.sel=-1;sPlop();changed()}
@@ -960,14 +893,14 @@ const unghost=()=>{$('fly').innerHTML='';const g=$('gh');if(g)g.innerHTML='';$('
 const overTray=y=>y>$('bottom').getBoundingClientRect().top;
 function startDrag(p,e,from,lift){D={mode:'tile',p:{...p},from,id:e.pointerId,sx:e.clientX,sy:e.clientY,moved:false,lift};
   if(from>=0){const [x,y]=toWorld(e.clientX,e.clientY);D.dx=p.x-x;D.dy=p.y-y}else D.dx=D.dy=0}
-$('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b||b.disabled||D||e.button)return;if(b.id==='sum')return;
+$('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b||b.disabled||D||e.button)return;
   e.preventDefault();try{$('tray').setPointerCapture(e.pointerId)}catch{}
-  const t=b.dataset.t,next=isFree()?null:S.slots[nextSlot()],c=next?next.c:pick(t);
+  const t=b.dataset.t,next=isFree()?null:S.slots[nextSlot()],c=next?next.c:S.color;
   startDrag({t,c,x:0,y:0,r:next?.r||0},e,-1,e.pointerType==='mouse'?0:46)});
-$('tray').addEventListener('click',e=>{const end=e.target.closest('[data-end]')?.dataset.end;if(end)return end==='edit'?editBuild(S.id):go('home');if(e.target.closest('#sum'))return isFree()?countDlg():detail(S.id);const b=e.target.closest('.chip');if(b&&e.detail===0&&!b.disabled)tap(b.dataset.t)});
+$('tray').addEventListener('click',e=>{const end=e.target.closest('[data-end]')?.dataset.end;if(end)return end==='edit'?editBuild(S.id):go('home');const b=e.target.closest('.chip');if(b&&e.detail===0&&!b.disabled)tap(b.dataset.t)});
 function tap(t){if(S.view.startsWith('guide'))return placeNext();
   if(is3()){S.mode='add';S.arm=S.arm===t?null:t;S.sel=-1;sTurn();if(S.view==='free3'&&!S.free3.length&&S.arm)return addFloor(t,0,0);tray();draw();return}
-  if(S.view==='free'){if(!pick(t))return;add({t,c:pick(t),x:cam.x,y:cam.y,r:0});return}
+  if(S.view==='free'){add({t,c:S.color,x:cam.x,y:cam.y,r:0});return}
 }
 $('sv').addEventListener('pointerdown',e=>{if(e.button)return;touches.set(e.pointerId,[e.clientX,e.clientY]);try{$('sv').setPointerCapture(e.pointerId)}catch{}
   if(touches.size===2){if(D?.mode==='tile'){unghost();draw()}const [a,b]=[...touches.values()];D={mode:'pinch',d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:cam.k,w:toWorld((a[0]+b[0])/2,(a[1]+b[1])/2)};return}
@@ -1493,7 +1426,7 @@ function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button
   if(!D3.on){$('tip').textContent='Getting the 3D tiles ready...';return D3.start(()=>{D3.fit();if(is3())draw3()})}
   let tip='';
   if(Physics.on||Physics.left&&!isFree()){const{ps,friend}=built();D3.show(ps,{friend});D3.sit(Physics.left?.friend);tip=Physics.hint}
-  else if(v==='free3'){const ps=S.free3,c=S.arm&&pick(S.arm);if(S.arm&&!c)S.arm=null;
+  else if(v==='free3'){const ps=S.free3;
     /* Yellow where an edge is free, small and white where one more tile fits at a right angle. No dot where nothing fits. */
     const dots=S.mode==='add'&&S.arm?rims(ps).map(r=>({rim:r,at:mid(r.a,r.b),open:along(r,ps).length<2})).filter(d=>d.open||options(S.arm,d.rim,ps).length):[];
     D3.show(ps,{sel:S.sel,dots,pop:popI,friend:S.friend?1:0});D3.sit(Physics.left?.friend);
@@ -1504,9 +1437,9 @@ function draw3(){topBar();const v=S.view;document.querySelectorAll('#mode button
   if(Dreidel.ready){if(!Physics.on&&!Physics.left)Dreidel.show();tip=Physics.on||Physics.left?tip:Dreidel.hint}else if(v==='steps3'&&!S.step)tip=find(S.id).note||tip;
   if(!tip&&!isFree()&&!Physics.on&&!Toys.on&&find(S.id)?.race&&(v==='guide3'?nextSlot()<0:S.step>=find(S.id).ps.length))tip='Tap Toys, and the cars race down.';
   popI=-1;$('tip').textContent=tip}
-function put3(p,how){mark();S.free3.push({t:p.t,c:p.c,m:p.m});S.sel=popI=S.free3.length-1;S.last=how;if(!pick(S.arm||p.t))S.arm=null;how?sClick():sPlop();changed()}
-function addFloor(t,x,z){const c=pick(t);if(!c)return;const q=solid(t),cx=(Math.min(...q.map(v=>v[0]))+wide(q))/2,cy=high(q)/2,p={t,c,m:[[x-cx,0,z-cy],[1,0,0],[0,0,1]]};if(S.free3.some(o=>overlap3(p,o)))return sPlop();S.arm=t;put3(p,null)}
-function addRim(t,rim){const c=pick(t);if(!c)return;const o=options(t,rim,S.free3);if(!o.length){sPlop();$('tip').textContent='No room for that tile there. Try another dot.';return}
+function put3(p,how){mark();S.free3.push({t:p.t,c:p.c,m:p.m});S.sel=popI=S.free3.length-1;S.last=how;how?sClick():sPlop();changed()}
+function addFloor(t,x,z){const c=S.color,q=solid(t),cx=(Math.min(...q.map(v=>v[0]))+wide(q))/2,cy=high(q)/2,p={t,c,m:[[x-cx,0,z-cy],[1,0,0],[0,0,1]]};if(S.free3.some(o=>overlap3(p,o)))return sPlop();S.arm=t;put3(p,null)}
+function addRim(t,rim){const c=S.color,o=options(t,rim,S.free3);if(!o.length){sPlop();$('tip').textContent='No room for that tile there. Try another dot.';return}
   put3({...o[0].p,c},{rim,i:S.free3.length})}
 /* Fold: same edge, another angle. Turn: another side of the tile on that edge. */
 function swing(how){const p=S.free3[S.sel];if(!p)return;const rest=S.free3.filter(q=>q!==p),es=edges3(p),rs=rims(rest);
@@ -1565,13 +1498,13 @@ $('mode').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)retu
 $('letgo').onclick=Physics.toggle;$('toys').onclick=Toys.toggle;$('moretoys').onclick=Toys.more;$('fewertoys').onclick=Toys.fewer;$('axes').onclick=Physics.turnAxes;
 /* Going on with a guided build puts the tiles back in their places first. */
 $('tray').addEventListener('pointerdown',()=>{if(Physics.left&&!isFree()&&!Physics.on){Physics.leave();draw3()}},true);
-$('clear').onclick=clearAll;$('goBox').onclick=boxDlg;$('fit').onclick=fit;$('save').onclick=()=>saveDlg();
+$('clear').onclick=clearAll;$('fit').onclick=fit;$('save').onclick=()=>saveDlg();
 
 let lastW=0;const ro=new ResizeObserver(()=>{const w=$('board').clientWidth;if(!w||S.view==='home')return;if(is3()){D3.size();return}if(S.view!=='free'||Math.abs(w-lastW)>60)fit();else place();lastW=w});ro.observe($('board'));
 const boot=d=>{sndIcon();home();
   if(d?.view&&d.view!=='home'&&(d.view.startsWith('free')||find(d.id))){go(d.view,d.id);if(d.view.startsWith('guide')&&d.fill?.length===S.fill.length){S.fill=d.fill;S.slots=d.slots}S.step=d.step|0;S.hist=d.hist||[];tray();draw()}
   if(d?.nm!=null)saveDlg(d.nm)};
-window.MTB={S,D3,Physics,Toys,BUILDS3,overlap3,edges3,at3,v3,options,go,BUILDS,T,PHOTO,KEYS,tally,overlap,snap,toScreen,cam};
+window.MTB={S,D3,Physics,Toys,BUILDS3,overlap3,edges3,at3,v3,options,go,BUILDS,T,KEYS,tally,overlap,snap,toScreen,cam};
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({view:S.view,id:S.id,fill:S.fill,slots:S.slots,step:S.step,hist:S.hist,nm:$('dlg').open&&$('nm')?$('nm').value:null}));
 hot?.ready?hot.ready(boot):boot(hot?.data);

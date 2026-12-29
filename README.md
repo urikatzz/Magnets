@@ -30,11 +30,11 @@ Then open http://localhost:8000. There is nothing to build. The page loads Three
 - `toys/troupe.js`: what the animals and cars do and say
 - `physics/magnets.js`: how a build falls, folds and comes apart
 
-Saved builds and tile counts are kept in the browser, not in this folder.
+Saved builds are kept in the browser, not in this folder.
 
 ## Building a ready build
 
-Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see which shapes it uses and how many more you need. You can update your tile counts in My magnets.
+Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see how many magnets it uses, by shape and color. Magnets never run out: the 3D and flat builders have no limits and no counts, and neither does "Play it here".
 
 "Play it here" and "Build it for real" follow the same order, from the ground up: always the lowest tile that stands on the floor or joins what is already built. "Play it here" shows one glowing shape at a time, and only that tile can be placed.
 
