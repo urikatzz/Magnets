@@ -36,7 +36,7 @@ Saved builds are kept in the browser, not in this folder.
 
 Under Build ideas, choose All, 3D, Flat or Saved. Open a build to see how many magnets it uses, by shape and color. Magnets never run out: the 3D and flat builders have no limits and no counts.
 
-"Build it" shows a build tile by tile, to play on the screen or to follow with real magnets. It goes from the ground up: always the lowest tile that stands on the floor or joins what is already built. One shape glows at a time. Tap its tile, drag it there, tap the shape or press Next to place it. Back takes the last tile off, and Skip shows the finished build.
+"Build it" shows a build tile by tile, to play on the screen or to follow with real magnets. It goes from the ground up: always the lowest tile that stands on the floor or joins what is already built. One shape glows at a time. Tap its tile, drag it there, tap the shape or press Next to place it. Back takes the last tile off, and Skip goes straight to the finished build. Both ways of finishing end with a party.
 
 ## The dreidel
 

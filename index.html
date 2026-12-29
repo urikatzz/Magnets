@@ -829,8 +829,9 @@ $('steps').addEventListener('click',e=>{
   const onTile=button.matches('.step-tile');
   /* A finger or mouse on the tile is a drag or a tap, and endDrag sees to both. */
   if(onTile&&e.detail)return;
-  /* Skipping shows the finished build right away, without the party for building it. */
-  if(n==='1')placeNext();else toStep(n==='end'?slots().length:n==='start'?0:S.step-1);
+  if(n==='1')placeNext();
+  else if(n==='end'){toStep(slots().length);party(find(S.id))}   // skipping to the end is a party too
+  else toStep(n==='start'?0:S.step-1);
   const same=$('steps').querySelector(onTile?'button.step-tile':`nav [data-n="${n}"]:enabled`);
   (same||$('steps').querySelector('nav .big')).focus({preventScroll:true});
 });
